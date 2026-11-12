@@ -32,7 +32,7 @@
         tunnel_port = 14004
     [fleet.nodes.phillias]
         hostname = "InspironOne"
-        ssh_alias = "fleet-kalione"
+        ssh_alias = "fleet-phillias"
         access_host = "ssh.phillias.org"
         ssh_user = "phillias"
         tunnel_port = 14003
