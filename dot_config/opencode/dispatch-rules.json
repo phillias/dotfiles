@@ -109,7 +109,7 @@
     {
       "when": "pirate media suite — Stremio, AIostreams, Prowlarr, Jackett, etc.",
       "use": { "load_skills": ["pirate"] },
-      "why": "Pirate skill is the canonical runbook for ~/docker/pirate/."
+      "why": "Pirate skill is the canonical runbook for ~/firstmate/projects/pirate/ (host primary55522)."
     },
     {
       "when": "OCI Vault secret management",
