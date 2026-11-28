@@ -1,8 +1,8 @@
 ---
 name: pirate
 description: >
-  Runbook for the Pirate media suite at
-  $HOME/firstmate/projects/pirate/ — Stremio
+  Runbook for the Pirate media suite on host `primary55522`, at
+  `$HOME/firstmate/projects/pirate/` — Stremio
   (AIostreams), ARR indexers (Prowlarr/Jackett/NZB Hydra2), VPN proxies
   (Proton/Warp), ebook/audiobook services (Shelfmark/Grimmory/Storyteller),
   and Decypharr. Covers stack health assessment, architecture, per-service
@@ -27,7 +27,8 @@ current environment using `docker` commands, and provides the
 non-discoverable knowledge: topology relationships, failure archetypes,
 triage roadmaps, and a register of known-failed troubleshooting paths.
 
-Base path: `$HOME/firstmate/projects/pirate/`
+Base path: `$HOME/firstmate/projects/pirate/` on host `primary55522`.
+Run all `docker` / `docker compose` commands from that host.
 
 For cross-stack patterns (Godoxy reverse proxy, socket-proxy, OCI Vault,
 restic backup architecture), see the `docker` skill. For Godoxy-specific
@@ -62,8 +63,8 @@ journalctl -u docker --grep "<service>" --since "5 min ago"
 # Check expected named volumes exist
 docker volume ls | grep pirate
 
-# Verify environment file has expected variables
-grep -v "^#" .env | grep -v "^$"
+# Verify which variables the env file defines (NAMES only, never values)
+grep -v "^#" .env | grep -v "^$" | cut -d= -f1
 
 # Check what ports are published (drift-resistant: always read from compose)
 docker compose --profile all config | grep -A1 "ports:"
@@ -131,9 +132,21 @@ break the container.
 3. For proton, stop the proxy variant containers first, then recreate
    proton, then start the variants (see §2 proton failed paths).
 
-**To check the env a service actually received:**
+**Cache-bust after provider-key rotation (dotfiles PR #435):** `load-keys.sh`
+caches the vault fetch for 5 minutes at `~/.agents/keys/.bws-cache-<profile>.json`.
+A fresh login shell opened right after a key rotation can reuse the stale
+cached value, so a container recreated immediately after rotation may pick
+up the old credential. After rotating a provider key, drop the cache before
+opening the fresh login shell so the next shell does a live fetch:
 ```bash
-docker inspect <service> -f '{{json .Config.Env}}'
+rm -f ~/.agents/keys/.bws-cache-*.json
+```
+
+**To check which env variable NAMES a service actually received**
+(never print values — they include provider credentials):
+```bash
+docker inspect <service> -f '{{range .Config.Env}}{{println .}}{{end}}' \
+  | cut -d= -f1
 ```
 
 **When a container fails with a missing or blank variable,** common
@@ -201,14 +214,16 @@ docker compose --profile stremio ps aios
 ```
 
 **Diagnosis roadmap:**
-1. Provider key errors → check the live env:
-   `docker inspect aios -f '{{json .Config.Env}}'`
+1. Provider key errors → check which key NAMES the container received
+   (never print values):
+   `docker inspect aios -f '{{range .Config.Env}}{{println .}}{{end}}' | cut -d= -f1`
 2. Missing/expired key → open a fresh login shell so the vault-fed env
    reloads (see §1.3), then verify again
 
 **Resolution paths:**
-- Expired/missing provider key → update it in the phillias vault, open a
-  fresh login shell, then
+- Expired/missing provider key → update it in the phillias vault, drop the
+  load-keys.sh fetch cache (`rm -f ~/.agents/keys/.bws-cache-*.json`, see
+  §1.3), open a fresh login shell, then
   `docker compose --profile stremio up -d --force-recreate aios`
 
 **Failed paths:**
@@ -521,7 +536,7 @@ curl -x socks5h://127.0.0.1:1080 https://www.cloudflare.com/cdn-cgi/trace
 
 ## 3. Backup & Restore
 
-All scripts live at `$HOME/firstmate/projects/pirate/`.
+All scripts live at `$HOME/firstmate/projects/pirate/` on host `primary55522`.
 
 ### 3.1 Database Backups (`db-backup.sh`)
 
