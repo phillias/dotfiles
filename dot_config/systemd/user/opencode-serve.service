@@ -40,7 +40,7 @@ IOWriteBandwidthMax=/dev/sda 5M
 IOReadBandwidthMax=/dev/sda 10M
 # Envelope sized for the headless role
 CPUQuota=100%
-MemoryMax=768M
+MemoryMax=1024M
 Nice=10
 
 [Install]
