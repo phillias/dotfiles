@@ -1654,6 +1654,22 @@
             "output": 8192
           },
           "temperature": true
+        },
+        "glm-5.3": {
+          "name": "GLM-5.3 (Go Pool)",
+          "limit": {
+            "context": 204800,
+            "output": 8192
+          },
+          "temperature": true
+        },
+        "glm-5.3-flash": {
+          "name": "GLM-5.3 Flash (Go Pool)",
+          "limit": {
+            "context": 204800,
+            "output": 8192
+          },
+          "temperature": true
         }
       }
     }
@@ -1692,7 +1708,6 @@
     "./plugins/shunt-digest.ts",
     "./plugins/fleet-state-writer.ts",
     "./plugins/axi-memory-bridge.ts",
-    "./plugins/opencode-runtime-fallback.ts",
     "opencode-ntfy.sh",
     "opencode-log-sanitizer",
     "envsitter-guard",
