@@ -1,17 +1,10 @@
 {
   // FALLBACK CHAIN (captain decision 2026-11-28):
-  // opencode-go GLM at head (subsidized, no PAYG cost) → deepseek → Z.AI direct →
-  // CfAiGw/dynamic/TUI last (gateway route: GOAT → PGS → OpenRouter PAYG cascade).
-  // Vercel rung removed. opencode-go confirmed serving glm-5.3, glm-5.3-flash,
-  // deepseek-v4.1-flash (go-plus billing, session-gated through gateway BYOK).
-  //
-  // CONSUMPTION STATUS: This config is read by opencode-runtime-fallback.ts,
-  // which was removed from the plugin array (troublesome hook issues).
-  // OpenCode has no native multi-model fallback chain — the retry hook is the
-  // only mechanism, and it requires a plugin. This config is currently
-  // ORPHANED (no active consumer). It documents the desired fallback chain
-  // for when a leaner plugin (retry-hook-only, no chat.params/system.transform)
-  // is implemented, or for manual reference.
+  // All GLM. opencode-go GLM-5.3-flash at head (subsidized, no PAYG cost) →
+  // Z.AI direct GLM-5.3-flash → CfAiGw/dynamic/TUI last (gateway route:
+  // GOAT → PGS → OpenRouter PAYG cascade). Vercel rung removed.
+  // opencode-go confirmed serving glm-5.3-flash (go-plus billing,
+  // session-gated through gateway BYOK).
   //
   // Fleet taxonomy: the global ladder is firstmate's + every secondmate's
   // session chain (no agent name → resolves here). `agents` covers crewmate
@@ -27,43 +20,33 @@
 
   // GLOBAL LADDER — firstmate & secondmate main sessions (agent=undefined),
   // and the deduped tail of every non-no_global_tail chain.
-  // Updated 2026-11-28: opencode-go GLM models at head (go-plus subsidized,
-  // live-verified), deepseek secondary, Z.AI direct tertiary, gateway route
-  // last. Vercel rung removed. Dead models pruned throughout.
+  // All GLM: opencode-go glm-5.3-flash at head (go-plus subsidized, live-verified),
+  // Z.AI direct glm-5.3-flash secondary, gateway route last. Vercel rung removed.
+  // Dead models pruned throughout.
   "fallback_models": [
-    // STAGE 0: opencode-go GLM-5.3 (subsidized, confirmed working)
-    "opencode-go/glm-5.3",
-
-    // STAGE 1: opencode-go GLM-5.3-flash (subsidized, lighter, confirmed working)
+    // STAGE 0: opencode-go GLM-5.3-flash (subsidized, confirmed working)
     "opencode-go/glm-5.3-flash",
 
-    // STAGE 2: opencode-go deepseek-v4.1-flash (subsidized, confirmed working)
-    "opencode-go/deepseek-v4.1-flash",
-
-    // STAGE 3: Z.AI direct API (paid credits, confirmed working)
+    // STAGE 1: Z.AI direct API (paid credits, confirmed working)
     "zai-coding/glm-5.3-flash",
 
-    // STAGE 4: CF AI Gateway dynamic route (last resort — GOAT → PGS → OpenRouter PAYG)
+    // STAGE 2: CF AI Gateway dynamic route (last resort — GOAT → PGS → OpenRouter PAYG)
     "CfAiGw/dynamic/TUI"
   ],
 
   // CREWMATES — subagent types firstmate dispatches via task(subagent_type=...).
   "agents": {
-    // Utility crewmates: opencode-go GLM head → deepseek → Z.AI → gateway last
+    // Utility crewmates: opencode-go GLM head → Z.AI → gateway last
     "general": {
-      "model": "opencode-go/glm-5.3",
+      "model": "opencode-go/glm-5.3-flash",
       "fallback_models": [
-        "opencode-go/glm-5.3-flash",
-        "opencode-go/deepseek-v4.1-flash",
         "zai-coding/glm-5.3-flash",
         "CfAiGw/dynamic/TUI"
       ]
     },
     "explore": {
-      "model": "opencode-go/glm-5.3",
+      "model": "opencode-go/glm-5.3-flash",
       "fallback_models": [
-        "opencode-go/glm-5.3-flash",
-        "opencode-go/deepseek-v4.1-flash",
         "zai-coding/glm-5.3-flash",
         "CfAiGw/dynamic/TUI"
       ]
@@ -92,21 +75,17 @@
   // DISPATCH CATEGORIES — firstmate picks at the intent gate via
   // dispatch-rules.json → task(category=...).
   "categories": {
-    // UTILITY: opencode-go GLM head → deepseek → Z.AI → gateway last
+    // UTILITY: opencode-go GLM head → Z.AI → gateway last
     "quick": {
-      "model": "opencode-go/glm-5.3",
+      "model": "opencode-go/glm-5.3-flash",
       "fallback_models": [
-        "opencode-go/glm-5.3-flash",
-        "opencode-go/deepseek-v4.1-flash",
         "zai-coding/glm-5.3-flash",
         "CfAiGw/dynamic/TUI"
       ]
     },
     "unspecified-low": {
-      "model": "opencode-go/glm-5.3",
+      "model": "opencode-go/glm-5.3-flash",
       "fallback_models": [
-        "opencode-go/glm-5.3-flash",
-        "opencode-go/deepseek-v4.1-flash",
         "zai-coding/glm-5.3-flash",
         "CfAiGw/dynamic/TUI"
       ]
