@@ -1,43 +1,198 @@
 #!/bin/bash
-# mise sync: drift pre-flight + reconcile for the declared tool manifest.
+# mise sync: drift pre-flight + reconcile + verify + prune.
 #
-# Fingerprint covers every mise manifest this hook reconciles; editing any of
-# them re-renders this script and re-runs it on the next `chezmoi apply`.
+# Fingerprint covers every mise manifest this hook reconciles PLUS the
+# verification registry; editing any of them re-renders this script and
+# re-runs it on the next `chezmoi apply`.
 #   1. Pre-flight: `mise install --dry-run-code` exits non-zero when a
 #      declared tool is missing or version-mismatched -> print the drift
 #      lines as an informative report (the "what's missing" message).
 #   2. Reconcile: plain `mise install` provisions exactly what is declared.
-#      Additive only - never removes anything (that is `mise prune`, which
-#      is deliberately NOT wired here yet).
-#   Availability-first: if some tools cannot install (e.g. interactive npm
-#   backend prompts), the drift report already surfaced them and the hook
-#   exits 0 so chezmoi apply always succeeds.
+#      Additive only - never removes anything.
+#   3. Verify: for each tool whose active version changed, run its verify
+#      command (from ~/.config/mise/verify.toml or derived default).
+#      Levels: version (--version) | doctor (tool health check) | smoke
+#      (one real operation). Library packages with no binary are skipped.
+#   4. Prune: for tools that PASSED verification AND have auto_prune=true,
+#      run `mise prune <tool>` to remove old versions. Tools that failed
+#      or have auto_prune=false keep old versions as rollback.
+#
+# Availability-first: if some tools cannot install (e.g. interactive npm
+# backend prompts), the drift report already surfaced them and the hook
+# exits 0 so chezmoi apply always succeeds.
 #
 # Project-level manifests (.mise.toml in mybiz, dotfiles root, skills) are
 # provisioned lazily by mise's auto_install on first entry into those dirs.
 #
-# Fingerprint (mise): {{ output "bash" "-c" (printf "cat '%s'/dot_config/mise/config.toml '%s'/.mise.toml '%s'/dot_agents/skills/docker-axi/mise.toml 2>/dev/null | sha256sum | cut -d' ' -f1" .chezmoi.sourceDir .chezmoi.sourceDir .chezmoi.sourceDir) }}
+# Fingerprint (mise): {{ output "bash" "-c" (printf "cat '%s'/dot_config/mise/config.toml '%s'/dot_config/mise/verify.toml '%s'/.mise.toml '%s'/dot_agents/skills/docker-axi/mise.toml 2>/dev/null | sha256sum | cut -d' ' -f1" .chezmoi.sourceDir .chezmoi.sourceDir .chezmoi.sourceDir .chezmoi.sourceDir) }}
 set -euo pipefail
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
 
 if ! command -v mise >/dev/null 2>&1; then
   echo "[mise-sync] mise not installed on this machine; skipping (install: curl -fsSL https://mise.run | sh)"
   exit 0
 fi
 
+VERIFY_TOML="$HOME/.config/mise/verify.toml"
 DRIFT_LOG="$(mktemp)"
 INSTALL_LOG="$(mktemp)"
-trap 'rm -f "$DRIFT_LOG" "$INSTALL_LOG"' EXIT
+BEFORE_JSON="$(mktemp)"
+AFTER_JSON="$(mktemp)"
+PRUNE_LIST="$(mktemp)"
+trap 'rm -f "$DRIFT_LOG" "$INSTALL_LOG" "$BEFORE_JSON" "$AFTER_JSON" "$PRUNE_LIST"' EXIT
 
+# 1. Snapshot active versions before install
+mise ls --json >"$BEFORE_JSON" 2>/dev/null || true
+
+# 2. Drift report (declared-vs-installed)
 if ! mise install --dry-run-code >"$DRIFT_LOG" 2>&1; then
   echo "[mise-drift] declared-vs-installed drift detected:"
   sed 's/^/  /' "$DRIFT_LOG" || true
 fi
 
-# Reconcile: install declared tools. A per-tool install failure (e.g. an
+# 3. Reconcile: install declared tools. A per-tool install failure (e.g. an
 # upstream backend limitation) must not fail the whole sync; report and continue
 # so the periodic sync stays green and the installable tools still reconcile.
 if ! mise install >"$INSTALL_LOG" 2>&1; then
   echo "[mise-sync] one or more tools failed to install:"
   sed 's/^/  /' "$INSTALL_LOG" || true
 fi
+
+# 4. Snapshot active versions after install
+mise ls --json >"$AFTER_JSON" 2>/dev/null || true
+
+# 5. Verify changed tools + determine prune eligibility
+if command -v python3 >/dev/null 2>&1; then
+  if ! python3 - "$BEFORE_JSON" "$AFTER_JSON" "$VERIFY_TOML" "$PRUNE_LIST" <<'PYEOF'
+import json, sys, os, tomllib, subprocess, shutil
+
+before_path, after_path, verify_path, prune_list_path = sys.argv[1:5]
+
+def load_json(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (IOError, json.JSONDecodeError):
+        return {}
+
+def active_versions(data):
+    result = {}
+    for tool, versions in data.items():
+        for v in versions:
+            if v.get("active"):
+                result[tool] = v.get("version", "")
+    return result
+
+before = active_versions(load_json(before_path))
+after = active_versions(load_json(after_path))
+
+verify = {}
+if verify_path and os.path.exists(verify_path):
+    try:
+        with open(verify_path, "rb") as f:
+            verify = tomllib.load(f).get("verify", {})
+    except (IOError, tomllib.TOMLDecodeError) as e:
+        print(f"[mise-verify] WARNING: failed to parse {verify_path}: {e}", file=sys.stderr)
+
+changed = []
+for tool in sorted(set(list(before.keys()) + list(after.keys()))):
+    if before.get(tool) != after.get(tool):
+        changed.append(tool)
+
+if not changed:
+    print("[mise-verify] no tools changed; nothing to verify or prune.")
+    sys.exit(0)
+
+print(f"[mise-verify] {len(changed)} tool(s) changed:")
+
+def derive_command(tool):
+    bin_name = tool.split(":")[-1].split("/")[-1]
+    return f"{bin_name} --version"
+
+passed_prunable = []
+passed_no_prune = []
+failed = []
+skipped = []
+
+for tool in changed:
+    entry = verify.get(tool, {})
+    cmd = entry.get("command", "")
+    auto_prune = entry.get("auto_prune", True)
+
+    if not cmd:
+        cmd = derive_command(tool)
+
+    if not cmd.strip():
+        skipped.append(tool)
+        print(f"  SKIP  {tool} (no verify command — library/plugin package)")
+        continue
+
+    bin_name = cmd.split()[0]
+    if not shutil.which(bin_name):
+        skipped.append(tool)
+        print(f"  SKIP  {tool} (binary '{bin_name}' not on PATH)")
+        if not auto_prune:
+            passed_no_prune.append(tool)
+        continue
+
+    print(f"  RUN   {tool}: {cmd}")
+    try:
+        result = subprocess.run(
+            cmd, shell=True, capture_output=True, text=True, timeout=30
+        )
+        if result.returncode == 0:
+            if auto_prune:
+                passed_prunable.append(tool)
+                print(f"  PASS  {tool}")
+            else:
+                passed_no_prune.append(tool)
+                print(f"  PASS  {tool} (auto_prune=false — keeping old version)")
+        else:
+            failed.append(tool)
+            err = (result.stderr or result.stdout or "").strip().split("\n")[0][:120]
+            print(f"  FAIL  {tool} (exit {result.returncode}): {err}")
+    except subprocess.TimeoutExpired:
+        failed.append(tool)
+        print(f"  FAIL  {tool} (timeout after 30s)")
+    except Exception as e:
+        failed.append(tool)
+        print(f"  FAIL  {tool} (exception: {e})")
+
+with open(prune_list_path, "w") as f:
+    for tool in passed_prunable:
+        f.write(tool + "\n")
+
+print(
+    f"\n[mise-verify] passed={len(passed_prunable) + len(passed_no_prune)} "
+    f"failed={len(failed)} skipped={len(skipped)} "
+    f"no-prune={len(passed_no_prune)}"
+)
+if failed:
+    print("[mise-verify] verification failures — old versions kept as rollback:")
+    for t in failed:
+        print(f"  {t}")
+if passed_no_prune:
+    print("[mise-verify] verified but auto_prune=false — old versions kept:")
+    for t in passed_no_prune:
+        print(f"  {t}")
+PYEOF
+  then
+    echo "[mise-verify] python verification failed; skipping prune."
+  fi
+else
+  echo "[mise-verify] python3 not available; skipping verification and prune."
+fi
+
+# 6. Prune verified tools (only those that passed + auto_prune=true)
+if [ -s "$PRUNE_LIST" ]; then
+  count=$(wc -l < "$PRUNE_LIST")
+  echo "[mise-prune] pruning old versions for $count verified tool(s):"
+  while IFS= read -r tool; do
+    [ -n "$tool" ] || continue
+    mise prune "$tool" 2>&1 | sed 's/^/  /' || true
+  done < "$PRUNE_LIST"
+else
+  echo "[mise-prune] nothing eligible (no changes, verification failed, or auto_prune=false)"
+fi
+
+exit 0
