@@ -210,7 +210,7 @@ Per the harness doctrine (a skill exists only once its trigger line appears here
 - `opencode-config` — load when editing opencode.json, provider routing, fallback chains, drift pipeline, or plugins, or debugging model routing.
 - `pdf-pubsec-decrypt` — load when a PDF fails to open with "unknown encryption handler: Adobe.PubSec" (Foxit/ScanSnap certificate encryption).
 - `pg-axi` — load when PostgreSQL work through pg-axi TOON workflows (inspect, query, backup, restore, maintain).
-- `pirate` — load when Pirate media-suite work at `$HOME/docker/pirate/` (stack health, per-service triage, backup/restore, trackers, VPN).
+- `pirate` — load when Pirate media-suite work at `$HOME/firstmate/projects/pirate/` on `primary55522` (stack health, per-service triage, backup/restore, trackers, VPN).
 - `pr-review-loop` — load when iterating a PR until bot reviewers are satisfied, then merging.
 - `provider-catalog` — load when checking which provider/model to route through the Cloudflare `opencode` gateway or debugging provider auth/URLs.
 - `prowlarr-db-recovery` — load when Prowlarr shows SQLite database corruption or deserialization errors.
