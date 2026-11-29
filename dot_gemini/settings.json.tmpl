@@ -1,4 +1,3 @@
-{{- if eq .chezmoi.hostname "primary" -}}
 {
   "hooks": {
     "AfterAgent": [
@@ -68,12 +67,3 @@
     }
   }
 }
-{{- else -}}
-{
-  "security": {
-    "auth": {
-      "selectedType": "gemini-api-key"
-    }
-  }
-}
-{{- end -}}
