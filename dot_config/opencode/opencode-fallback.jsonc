@@ -1,0 +1,151 @@
+{
+  // FALLBACK CHAIN (captain decision 2026-11-28):
+  // All GLM. opencode-go GLM-5.3-flash at head (subsidized, no PAYG cost) →
+  // Z.AI direct GLM-5.3-flash → CfAiGw/dynamic/TUI last (gateway route:
+  // GOAT → PGS → OpenRouter PAYG cascade). Vercel rung removed.
+  // opencode-go confirmed serving glm-5.3-flash (go-plus billing,
+  // session-gated through gateway BYOK).
+  //
+  // Fleet taxonomy: the global ladder is firstmate's + every secondmate's
+  // session chain (no agent name → resolves here). `agents` covers crewmate
+  // subagent types. `categories` covers firstmate's
+  // dispatch categories. Resolution order: session model → agent (exact,
+  // then longest `*` wildcard) → category → global ladder.
+  "enabled": true,
+  "retry_on_errors": [400, 401, 402, 403, 429, 500, 502, 503, 504, 529],
+  "max_fallback_attempts": 20,
+  "cooldown_seconds": 15,
+  "timeout_seconds": 30,
+  "notify_on_fallback": true,
+
+  // GLOBAL LADDER — firstmate & secondmate main sessions (agent=undefined),
+  // and the deduped tail of every non-no_global_tail chain.
+  // All GLM: opencode-go glm-5.3-flash at head (go-plus subsidized, live-verified),
+  // Z.AI direct glm-5.3-flash secondary, gateway route last. Vercel rung removed.
+  // Dead models pruned throughout.
+  "fallback_models": [
+    // STAGE 0: opencode-go GLM-5.3-flash (subsidized, confirmed working)
+    "opencode-go/glm-5.3-flash",
+
+    // STAGE 1: Z.AI direct API (paid credits, confirmed working)
+    "zai-coding/glm-5.3-flash",
+
+    // STAGE 2: CF AI Gateway dynamic route (last resort — GOAT → PGS → OpenRouter PAYG)
+    "CfAiGw/dynamic/TUI"
+  ],
+
+  // CREWMATES — subagent types firstmate dispatches via task(subagent_type=...).
+  "agents": {
+    // Utility crewmates: opencode-go GLM head → Z.AI → gateway last
+    "general": {
+      "model": "opencode-go/glm-5.3-flash",
+      "fallback_models": [
+        "zai-coding/glm-5.3-flash",
+        "CfAiGw/dynamic/TUI"
+      ]
+    },
+    "explore": {
+      "model": "opencode-go/glm-5.3-flash",
+      "fallback_models": [
+        "zai-coding/glm-5.3-flash",
+        "CfAiGw/dynamic/TUI"
+      ]
+    },
+    // Specialized flywheel agents: models pinned, fallback Z.AI → GOAT → Go → Zen only.
+    "self-improve": {
+      "model": "opencode-zen/glm-5.1",
+      "fallback_models": [
+        "zai-coding/glm-5.2",
+        "commandcode/zai-org/GLM-5.1",
+        "opencode-go/glm-5.2",
+        "opencode-zen/kimi-k2.6"
+      ],
+      "no_global_tail": true
+    },
+    "solutions-research": {
+      "model": "opencode-zen/glm-5.3-flash-free",
+      "fallback_models": [
+        "commandcode/moonshotai/Kimi-K2.6",
+        "opencode-zen/kimi-k2.6"
+      ],
+      "no_global_tail": true
+    }
+  },
+
+  // DISPATCH CATEGORIES — firstmate picks at the intent gate via
+  // dispatch-rules.json → task(category=...).
+  "categories": {
+    // UTILITY: opencode-go GLM head → Z.AI → gateway last
+    "quick": {
+      "model": "opencode-go/glm-5.3-flash",
+      "fallback_models": [
+        "zai-coding/glm-5.3-flash",
+        "CfAiGw/dynamic/TUI"
+      ]
+    },
+    "unspecified-low": {
+      "model": "opencode-go/glm-5.3-flash",
+      "fallback_models": [
+        "zai-coding/glm-5.3-flash",
+        "CfAiGw/dynamic/TUI"
+      ]
+    },
+    // HIGH-INTENSITY / SPECIALIZED (decision A): models pinned, fallback
+    // GOAT→Go→Zen only — no free downgrade; exhaustion fails loudly.
+    "ultrabrain": {
+      "model": "opencode-go/deepseek-v4-pro",
+      "variant": "xhigh",
+      "fallback_models": [
+        "commandcode/deepseek/deepseek-v4-pro",
+        "opencode-zen/deepseek-v4-pro"
+      ],
+      "no_global_tail": true
+    },
+    "deep": {
+      "model": "opencode-go/kimi-k2.7-code",
+      "fallback_models": [
+        "zai-coding/glm-5.2",
+        "commandcode/moonshotai/Kimi-K2.6",
+        "opencode-go/kimi-k2.7-code",
+        "opencode-zen/kimi-k2.6"
+      ],
+      "no_global_tail": true
+    },
+    "unspecified-high": {
+      "model": "opencode-go/kimi-k2.7-code",
+      "fallback_models": [
+        "zai-coding/glm-5.2",
+        "commandcode/moonshotai/Kimi-K2.6",
+        "opencode-go/kimi-k2.7-code",
+        "opencode-zen/kimi-k2.6"
+      ],
+      "no_global_tail": true
+    },
+    "visual-engineering": {
+      "model": "opencode/gpt-5.3-codex",
+      "fallback_models": [
+        "commandcode/gpt-5.6-luna",
+        "opencode-zen/gpt-5.3-codex"
+      ],
+      "no_global_tail": true
+    },
+    "artistry": {
+      "model": "opencode-zen/gemini-3.5-flash",  // CF AI Gateway gemma dropped 2026-09-11 (never resolved routing)
+      "fallback_models": [
+        "commandcode/xiaomi/mimo-v2.6-flash",
+        "commandcode/thinkingmachines/inkling",
+        "opencode-go/mimo-v2.6-flash",
+        "opencode-zen/mimo-v2.6-flash-free"
+      ],
+      "no_global_tail": true
+    },
+    "writing": {
+      "model": "opencode-zen/deepseek-v4.1-flash-free",
+      "fallback_models": [
+        "commandcode/deepseek/deepseek-v4-flash",
+        "opencode-go/deepseek-v4.1-flash"
+      ],
+      "no_global_tail": true
+    }
+  }
+}
