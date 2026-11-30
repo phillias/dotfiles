@@ -48,3 +48,15 @@ trust_level = "trusted"
 
 [projects."{{ .chezmoi.homeDir }}/.local/share/chezmoi"]
 trust_level = "trusted"
+
+# Personal marketplace + fm-hooks managed plugin. The fm-* hooks ship as a
+# managed plugin (codex-rs/hooks: plugin hooks are is_managed and never carry a
+# trusted_hash), which keeps hook hashing out of this file entirely. The
+# marketplace lets the CLI resolve the local plugin; folding it here makes the
+# registration a stable, portable template-owned fixture (no runtime drift).
+[marketplaces.personal]
+source_type = "local"
+source = "{{ .chezmoi.homeDir }}"
+
+[plugins."fm-hooks@personal"]
+enabled = true
