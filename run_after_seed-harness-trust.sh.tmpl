@@ -17,6 +17,7 @@ fi
 
 TREEHOUSE_WORKTREES=()
 if [ -d "{{ .chezmoi.homeDir }}/.treehouse" ]; then
+  # shellcheck disable=SC1083  # chezmoi expands this path before execution.
   mapfile -t TREEHOUSE_WORKTREES < <(find {{ .chezmoi.homeDir }}/.treehouse -maxdepth 4 -name '.git' -type f 2>/dev/null | sed 's|/\.git$||')
 fi
 TRUST_PATHS=("$HOME/firstmate" "$HOME/.local/share/chezmoi")
