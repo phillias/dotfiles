@@ -71,7 +71,7 @@ fi
 # local traffic and tunnel private routes can't deliver back to the source subnet.
 # The fallback_domains endpoint takes a bare JSON array body; a wrapped object returns error 2003.
 MESH_DNS_SERVERS_JSON='{{ $meshIPs | toJson }}'
-if [[ -n "${CLOUDFLARE_API_TOKEN:-}" && -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]] && command -v jq >/dev/null 2>&1; then
+if [[ -n "${CLOUDFLARE_API_TOKEN:-}" && -n "${CLOUDFLARE_ACCOUNT_ID:-}" && "$MESH_DNS_SERVERS_JSON" != "[]" ]] && command -v jq >/dev/null 2>&1; then
     LDF_URL="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/devices/policy/fallback_domains"
     if CURRENT_LDF=$(curl --fail --silent -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$LDF_URL"); then
         MERGED_LDF=$(jq --argjson servers "$MESH_DNS_SERVERS_JSON" '
