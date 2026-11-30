@@ -40,6 +40,10 @@ jobs:
 
       - name: Install chezmoi
         run: |
+          # The dotfiles mise config (dot_config/mise/config.toml) is the single
+          # source of truth for the chezmoi version. CI derives the pin from the
+          # same file the fleet applies, so bumping the mise pin updates CI
+          # automatically - no separate "latest" API hop to flake or drift.
           # curl -sfL has no retry, so a single transient SSL connect
           # error (curl exit 35) fails the job under `bash -e`. Wrap the
           # network fetches in a retry loop to make this step deterministic.
@@ -56,8 +60,13 @@ jobs:
               delay=$((delay * 2))
             done
           }
-          CHEZMOI_VERSION=$(retry curl -sfL https://api.github.com/repos/twpayne/chezmoi/releases/latest | python3 -c "import json,sys; print(json.load(sys.stdin)['tag_name'].lstrip('v'))")
-          retry curl -sfL "https://github.com/twpayne/chezmoi/releases/download/v${CHEZMOI_VERSION}/chezmoi_${CHEZMOI_VERSION}_linux_amd64.deb" -o /tmp/chezmoi.deb
+          # GITHUB_TOKEN is auto-injected on every run (not a manual secret);
+          # auth avoids anonymous rate-limiting from shared runner egress IPs.
+          AUTH=()
+          [ -n "${GITHUB_TOKEN:-}" ] && AUTH=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+          CHEZMOI_VERSION=$(sed -n 's/^chezmoi = "\(.*\)"$/\1/p' dot_config/mise/config.toml)
+          [ -n "$CHEZMOI_VERSION" ] || { echo "chezmoi pin not found in dot_config/mise/config.toml" >&2; exit 1; }
+          retry curl -sfL "${AUTH[@]}" "https://github.com/twpayne/chezmoi/releases/download/v${CHEZMOI_VERSION}/chezmoi_${CHEZMOI_VERSION}_linux_amd64.deb" -o /tmp/chezmoi.deb
           sudo dpkg -i /tmp/chezmoi.deb
 
       - name: Chezmoi template syntax
