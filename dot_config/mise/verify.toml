@@ -1,0 +1,136 @@
+# mise tool verification registry — gates auto-prune behind per-tool checks.
+#
+# After mise-sync provisions new versions, each changed tool is verified.
+# Only tools that pass verification AND have auto_prune = true get pruned.
+# Tools that fail keep their old version as rollback; tools with
+# auto_prune = false keep old versions until manually verified.
+#
+# Tools NOT listed here default to:
+#   command = "<derived-binary> --version", auto_prune = true
+# Binary derivation: strip prefix (npm:, github:, go:, cargo:, pipx:, aqua:),
+# take last "/" segment. Exceptions must have explicit entries below.
+#
+# Levels:
+#   version — binary execs and reports expected version (catches broken installs)
+#   doctor  — tool's own health check (config parse, auth, dependencies)
+#   smoke   — one real operation exercising core functionality
+
+# === Doctor level ===
+
+[verify."go:github.com/kunchenguid/no-mistakes/cmd/no-mistakes"]
+command = "no-mistakes doctor"
+level = "doctor"
+
+[verify.chezmoi]
+command = "chezmoi doctor"
+level = "doctor"
+
+# === Smoke level ===
+
+[verify.gh]
+command = "gh auth status"
+level = "smoke"
+
+# === Binary name overrides (default derivation produces wrong shim) ===
+
+[verify."bitwarden-secrets-manager"]
+command = "bws --version"
+
+[verify.rust]
+command = "rustc --version"
+
+[verify.sqlite]
+command = "sqlite3 --version"
+
+[verify."github:BurntSushi/ripgrep"]
+command = "rg --version"
+
+[verify."github:google-antigravity/antigravity-cli"]
+command = "agy --version"
+
+[verify."npm:@anthropic-ai/claude-code"]
+command = "claude --version"
+
+[verify."npm:@oh-my-pi/pi-coding-agent"]
+command = "omp --version"
+
+# pi-coding-agent: see manual verification gate section below (auto_prune=false)
+
+[verify."npm:@masculinecache/mem-axi"]
+command = "mem --version"
+
+[verify."npm:@bitwarden/cli"]
+command = "bw --version"
+
+[verify."npm:@smithery/cli"]
+command = "smithery --version"
+
+[verify."npm:typescript"]
+command = "tsc --version"
+
+[verify."npm:@google/gemini-cli"]
+command = "gemini --version"
+
+[verify."npm:command-code"]
+command = "cmdc --version"
+
+[verify."npm:@ampcode/cli"]
+command = "amp --version"
+
+[verify."npm:@moonshot-ai/kimi-code"]
+command = "kimi --version"
+
+[verify."npm:@ast-grep/cli"]
+command = "ast-grep --version"
+
+[verify."cargo:difftastic"]
+command = "difft --version"
+
+[verify."pipx:tools-registry"]
+command = "treg --version"
+
+# === Flag format overrides (not --version) ===
+
+[verify.go]
+command = "go version"
+
+[verify."github:gitleaks/gitleaks"]
+command = "gitleaks version"
+
+# === Library/plugin packages (no binary to exec, skip verification) ===
+
+[verify."npm:@opencode-ai/plugin"]
+command = ""
+
+[verify."npm:@tarquinen/opencode-dcp"]
+command = ""
+
+[verify."npm:opencode-log-sanitizer"]
+command = ""
+
+[verify."npm:envsitter-guard"]
+command = ""
+
+[verify."npm:opencode-models-discovery"]
+command = ""
+
+[verify."npm:opencode-ntfy.sh"]
+command = ""
+
+# === Manual verification gate (auto_prune = false) ===
+# These tools have known failure modes undetectable at version/doctor/smoke
+# level. Old versions are kept until the operator manually verifies and
+# prunes with: mise prune <tool>
+
+[verify.opencode]
+command = "opencode --version"
+auto_prune = false
+# Silent turn-wedge (worker turns ending without output) undetectable without
+# a full worker session. Pin comments in config.toml document the pattern.
+
+[verify."npm:@earendil-works/pi-coding-agent"]
+command = "pi --version"
+auto_prune = false
+# Stream-parsing regression (0.85+: "Stream ended without finish_reason")
+# undetectable without a full pipeline run. Pin comments in config.toml
+# document the three pipeline deaths on 0.85.1/0.86.0.
