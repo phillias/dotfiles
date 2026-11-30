@@ -118,6 +118,27 @@ EOF
       escaped=$(echo "$p" | sed 's/[]\/$*.^|[]/\\&/g')
       grep -q "\[projects\.\"${escaped}\"\]" "$CODEX_CONFIG" 2>/dev/null || { echo "Codex trust seed did not land for $p" >&2; exit 1; }
     done
+    # fm-hooks plugin: register the personal marketplace and enable the plugin
+    # so its hooks load (non-clobbering; codex writes these at runtime too).
+    if ! grep -q '\[marketplaces\.personal\]' "$CODEX_CONFIG" 2>/dev/null; then
+      cat >> "$CODEX_CONFIG" <<EOF
+
+[marketplaces.personal]
+source_type = "local"
+source = "$HOME"
+EOF
+      echo "Codex marketplace personal seeded"
+    fi
+    if ! grep -q '\[plugins\."fm-hooks@personal"\]' "$CODEX_CONFIG" 2>/dev/null; then
+      cat >> "$CODEX_CONFIG" <<EOF
+
+[plugins."fm-hooks@personal"]
+enabled = true
+EOF
+      echo "Codex plugin fm-hooks@personal enabled"
+    fi
+    grep -q '\[marketplaces\.personal\]' "$CODEX_CONFIG" 2>/dev/null || { echo "Codex marketplace seed did not land" >&2; exit 1; }
+    grep -q '\[plugins\."fm-hooks@personal"\]' "$CODEX_CONFIG" 2>/dev/null || { echo "Codex plugin enable did not land" >&2; exit 1; }
   ) 200>"$CODEX_LOCK"
   rm -f "$CODEX_LOCK"
   echo "Codex trust seeded in $CODEX_CONFIG"
