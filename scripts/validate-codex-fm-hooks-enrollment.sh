@@ -15,9 +15,6 @@ cleanup() {
 }
 trap cleanup EXIT
 tmp_root=$(mktemp -d "${TMPDIR:-/tmp}/codex-fm-hooks-enrollment.XXXXXXXXXX")
-home="$tmp_root/home"
-state="$tmp_root/state.boltdb"
-mkdir -p "$home/.codex"
 
 echo "== codex fm-hooks enrollment (isolated HOME)"
 if ! command -v codex >/dev/null 2>&1; then
@@ -31,16 +28,15 @@ for tool in chezmoi jq; do
   fi
 done
 
-config="$tmp_root/chezmoi.toml"
 identity_file="$tmp_root/identity"
 chezmoi age-keygen --output "$identity_file" >/dev/null
-identity=$(grep -o 'AGE-SECRET-KEY-[A-Z0-9]*' "$identity_file" | head -n 1)
-recipient=$(chezmoi age-keygen --convert "$identity_file" | head -n 1)
+identity=$(grep -o 'AGE-SECRET-KEY-[A-Z0-9]*' "$identity_file" | head -n 1 || true)
+recipient=$(chezmoi age-keygen --convert "$identity_file" | head -n 1 || true)
 if [ -z "$identity" ] || [ -z "$recipient" ]; then
   echo "FAIL: could not generate throwaway age fixture keys" >&2
   exit 1
 fi
-cat >"$config" <<CONFIG
+cat >"$tmp_root/chezmoi.toml" <<CONFIG
 encryption = "age"
 [age]
     identity = "$identity"
@@ -49,75 +45,106 @@ CONFIG
 
 cd "$repo"
 
-render() {
+# Fresh-machine state under isolation: template-owned config.toml, .agents
+# marketplace plugin, and the rendered seed script. No seed script has run.
+build_fixture() {
+  local home="$1"
+  mkdir -p "$home/.codex" "$home/.agents/plugins"
+  cp -r dot_agents/plugins/* "$home/.agents/plugins/"
   HOME="$home" chezmoi \
     --source "$repo" \
     --destination "$home" \
-    --config "$config" \
-    --persistent-state "$state" \
+    --config "$tmp_root/chezmoi.toml" \
+    --persistent-state "$tmp_root/state.boltdb" \
     --no-tty \
-    execute-template --file "$1"
+    execute-template --file private_dot_codex/config.toml.tmpl >"$home/.codex/config.toml"
+  chmod 700 "$home/.codex" "$home/.agents/plugins"
+  chmod 600 "$home/.codex/config.toml"
 }
 
-# Fixture: the fresh-machine state this enrollment must populate on first
-# apply — the template-owned config.toml and the .agents marketplace plugin.
-mkdir -p "$home/.agents/plugins"
-cp -r dot_agents/plugins/* "$home/.agents/plugins/"
-render private_dot_codex/config.toml.tmpl >"$home/.codex/config.toml"
-chmod 700 "$home/.codex" "$home/.agents/plugins"
-chmod 600 "$home/.codex/config.toml"
-
-render run_after_seed-harness-trust.sh.tmpl >"$tmp_root/seed.sh"
-chmod 700 "$tmp_root/seed.sh"
-
-codex_config="$home/.codex/config.toml"
-cache_dir="$home/.codex/plugins/cache/personal/fm-hooks"
-
-expect_header_once() {
-  n=$(grep -cF -- "$1" "$codex_config" 2>/dev/null || true)
-  if [ "$n" -ne 1 ]; then
-    echo "FAIL: expected exactly one occurrence of '$1' in config.toml, got $n"
-    fail=1
-  fi
+render_seed() {
+  HOME="$1" chezmoi \
+    --source "$repo" \
+    --destination "$1" \
+    --config "$tmp_root/chezmoi.toml" \
+    --persistent-state "$tmp_root/state.boltdb" \
+    --no-tty \
+    execute-template --file run_after_seed-harness-trust.sh.tmpl
 }
 
-expect_trust_entry() {
-  if ! grep -qF "[projects.\"$1\"]" "$codex_config"; then
-    echo "FAIL: projects trust entry missing in config.toml: $1"
-    fail=1
-  fi
-}
-
-await_cache_artifacts() {
-  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
-    compgen -G "$cache_dir/*/hooks.json" >/dev/null && return 0
+# Consumer runs force codex to materialize the runtime plugin cache lazily.
+run_consumer() {
+  local n
+  for n in 1 2 3 4 5; do
+    env HOME="$1" codex sandbox -- true >/dev/null 2>&1 || true
+    if compgen -G "$1/.codex/plugins/cache/personal/fm-hooks/*/hooks.json" >/dev/null; then
+      return 0
+    fi
     sleep 0.5
   done
   return 1
 }
 
+cache_has_artifacts() {
+  local cache_dir="$1/.codex/plugins/cache/personal/fm-hooks"
+  compgen -G "$cache_dir/*/plugin.json" >/dev/null && compgen -G "$cache_dir/*/hooks.json" >/dev/null
+}
+
+expect_header_once() {
+  local n
+  n=$(grep -cF -- "$2" "$1/.codex/config.toml" 2>/dev/null || true)
+  if [ "$n" -ne 1 ]; then
+    echo "FAIL: expected exactly one occurrence of '$2' in config.toml, got $n"
+    fail=1
+  fi
+}
+
+expect_trust_entry() {
+  if ! grep -qF "[projects.\"$2\"]" "$1/.codex/config.toml"; then
+    echo "FAIL: projects trust entry missing in config.toml: $2"
+    fail=1
+  fi
+}
+
 verify_state() {
-  if ! await_cache_artifacts; then
+  local home="$1"
+  if ! cache_has_artifacts "$home"; then
+    echo "FAIL: plugin cache missing plugin.json/hooks.json in isolated HOME: $home"
+    fail=1
+  elif [ ! -f "$(ls "$home"/.codex/plugins/cache/personal/fm-hooks/*/hooks.json 2>/dev/null)" ]; then
     echo "FAIL: plugin cache missing hooks.json in isolated HOME: $home"
     fail=1
-  fi
-  plugin_json=$(ls "$cache_dir"/*/plugin.json)
-  if [ ! -f "$plugin_json" ]; then
-    echo "FAIL: plugin cache missing plugin.json in isolated HOME: $home"
-    fail=1
-  fi
-  cached_hooks=$(ls "$cache_dir"/*/hooks.json)
-  if cmp -s dot_agents/plugins/fm-hooks/hooks.json "$cached_hooks"; then
-    true # fm-* hooks arrive in the runtime cache unchanged
-  else
+  elif ! cmp -s dot_agents/plugins/fm-hooks/hooks.json \
+      "$(ls "$home"/.codex/plugins/cache/personal/fm-hooks/*/hooks.json)"; then
     echo "FAIL: cached hooks.json does not match the shipped fm-* hooks"
     fail=1
   fi
-  expect_header_once '[marketplaces.personal]'
-  expect_header_once '[plugins."fm-hooks@personal"]'
-  expect_trust_entry "$home/firstmate"
-  expect_trust_entry "$home/.local/share/chezmoi"
+  expect_header_once "$home" '[marketplaces.personal]'
+  expect_header_once "$home" '[plugins."fm-hooks@personal"]'
+  expect_trust_entry "$home" "$home/firstmate"
+  expect_trust_entry "$home" "$home/.local/share/chezmoi"
 }
+
+# Negative control: config declaration plus the same consumer runs never
+# populate the runtime cache on their own; enrollment is load-bearing.
+neg_home="$tmp_root/negative"
+build_fixture "$neg_home"
+if single=$(ls "$neg_home"/.codex/plugins/cache/personal/fm-hooks/*/"plugin.json" 2>/dev/null); then
+  echo "FAIL: config-only fixture already carries cache artifacts ($single)"
+  fail=1
+fi
+if run_consumer "$neg_home" && cache_has_artifacts "$neg_home"; then
+  echo "FAIL: consumer runs alone populated the plugin cache; enrollment block is not load-bearing"
+  fail=1
+else
+  echo "negative control: no cache without the enrollment"
+fi
+
+# Positive: the seed script enrolls the plugin with the real CLI.
+home="$tmp_root/home"
+build_fixture "$home"
+render_seed "$home" >"$tmp_root/seed.sh"
+chmod 700 "$tmp_root/seed.sh"
 
 run_seed() {
   # The seed script assigns HOME without exporting it; child processes ride
@@ -125,21 +152,18 @@ run_seed() {
   env HOME="$home" "$tmp_root/seed.sh" >/dev/null
 }
 
-# First apply populates a cold runtime cache. Codex copies the plugin files
-# into the cache lazily on later consumer runs, so run sandbox commands
-# (auth-free) until the artifacts materialize or the bounded retries lapse.
+# First apply populates a cold runtime cache.
 run_seed
-for _ in 1 2 3 4 5; do
-  env HOME="$home" codex sandbox -- true >/dev/null || true
-  compgen -G "$cache_dir/*/hooks.json" >/dev/null && break
-  sleep 1
-done
-verify_state
+if ! run_consumer "$home"; then
+  echo "FAIL: consumer runs never materialized the enrolled plugin cache"
+  fail=1
+fi
+verify_state "$home"
 [ "$fail" -eq 0 ] || exit "$fail"
 echo "codex fm-hooks enrolled into runtime cache on first apply"
 
 # Second apply is idempotent: no duplicate config blocks, cache still intact.
 run_seed
-verify_state
+verify_state "$home"
 [ "$fail" -eq 0 ] || exit "$fail"
 echo "codex fm-hooks enrollment idempotent across repeat applies"

@@ -141,17 +141,21 @@ EOF
     grep -q '\[plugins\."fm-hooks@personal"\]' "$CODEX_CONFIG" 2>/dev/null || { echo "Codex plugin enable did not land" >&2; exit 1; }
     # The config declaration does not populate Codex's runtime plugin cache.
     # Enroll the managed plugin once so fm-* hooks load on a fresh machine.
-    if command -v codex >/dev/null 2>&1; then
-      if ! codex plugin marketplace list --json 2>/dev/null | grep -q '"name": "personal"'; then
+    # Fail-soft: an unenrolled cache is only warning material, retried next
+    # apply; it must not abort the harness seeds below it.
+    if ! command -v codex >/dev/null 2>&1; then
+      echo "WARNING: codex not found on PATH; skipping fm-hooks plugin cache enrollment (retry on next apply)" >&2
+    elif ! (
+      if ! codex plugin marketplace list --json 2>/dev/null | jq -e --arg n personal '[.. | objects | .name? // empty] | index($n)' >/dev/null; then
         codex plugin marketplace add ~
       fi
-      if ! codex plugin list --json 2>/dev/null | grep -q '"pluginId": "fm-hooks@personal"'; then
+      if ! codex plugin list --json 2>/dev/null | jq -e --arg p 'fm-hooks@personal' '[.. | objects | .pluginId? // empty] | index($p)' >/dev/null; then
         codex plugin add fm-hooks@personal
       fi
-      codex plugin list --json 2>/dev/null | grep -q '"pluginId": "fm-hooks@personal"' || { echo "Codex fm-hooks plugin install did not land" >&2; exit 1; }
+      codex plugin list --json 2>/dev/null | jq -e --arg p 'fm-hooks@personal' '[.. | objects | .pluginId? // empty] | index($p)' >/dev/null || { echo "Codex fm-hooks plugin install did not land" >&2; exit 1; }
       echo "Codex fm-hooks plugin enrolled in the runtime cache"
-    else
-      echo "WARNING: codex not found on PATH; skipping fm-hooks plugin cache enrollment (retry on next apply)" >&2
+    ); then
+      echo "WARNING: codex fm-hooks plugin cache enrollment failed; skipping (retry on next apply)" >&2
     fi
   ) 200>"$CODEX_LOCK"
   rm -f "$CODEX_LOCK"
