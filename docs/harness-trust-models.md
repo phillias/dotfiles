@@ -8,12 +8,14 @@
 - **Kimi**: real store is `~/.kimi-code/workspace-trust/wd_<slug>_<12hexhash>` (one JSON file per root: `{"root": "<path>", "trustedAt": <ms>}`). Hash = first 12 hex of sha256(normalized path); slug = lower basename, runs of `[^a-z0-9._-]` -> `-`, dashes trimmed, 40 chars max. Verified against kimi-code 2.1.1 (encodeWorkDirKey in dist). `readWorkspaceTrust` looks up the exact root only (no ancestor walk), so every seeded path (see Worktrees below) gets its own file. Live-verified with real binary in throwaway HOME (no dialog, artifact in task data dir).
 
 ## 2. Standing Configuration Implemented
+- Codex fm-hooks enrollment is automated by `run_after_seed-harness-trust.sh.tmpl`: it keeps the template-owned config declaration and, when `codex` is on `PATH`, idempotently installs the marketplace/plugin into the runtime cache. A fresh machine gets `~/.codex/plugins/cache/personal/fm-hooks/1.0.0/` containing `plugin.json` and `hooks.json`; a missing Codex binary produces a warning and retries on the next apply.
 - `run_after_seed-harness-trust.sh.tmpl`: runs after every chezmoi apply (survives runtime writes and re-render of templated configs like Codex). Claude/Grok/Pi/Codex stores are updated under dedicated `flock` with post-write read-back (fails script if keys didn't land); Kimi key files are write-if-absent under no lock, with an existence read-back. jq missing now loud warning + exit 0 (non-abort; retries next apply). Claude/Pi stores are only rewritten when the keys are absent. Kimi seeded with verified sha256 hash derivation (wd_<slug>_<12hex> files).
 - Lock paths avoid collision with harness mkdir-locks (dedicated .chezmoi-seed.lock for Claude/Pi/Codex; Grok non-destructive <>).
 - `umask 077` + final chmod for 0600 stores.
 - Doc kept as decision record (`.chezmoiignore` covers `docs/` dir; repo-only).
 
 ## 3. Verification Performed
+- Codex 0.153.4 was tested in an isolated throwaway `HOME`: the config-only `[plugins."fm-hooks@personal"] enabled = true` state listed no installed plugins and created no cache; after `codex plugin add fm-hooks@personal`, `plugin list --json` reported the plugin and the cache appeared at `~/.codex/plugins/cache/personal/fm-hooks/1.0.0/`. The live `~/.codex` state was not touched.
 - Real per-harness verification in throwaway HOME + full-path binaries + simulated worktree cwd: actual session start for each (recorded logs in task data dir show no "trust dialog" or permission prompt, clean operational exit 0).
 - Script dry-runs, idempotency with simulated runtime state, jq-missing (now fail-soft warning + exit 0), lock/read-back, Kimi hash derivation, Codex append after render, and `chezmoi managed`/`execute-template` all confirmed.
 - Doc claims now match code (locks, grants, Kimi hash verified; template-folded fleet `projects` entries in `private_dot_codex/config.toml.tmpl` verified).
