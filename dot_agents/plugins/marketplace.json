@@ -1,0 +1,12 @@
+{
+  "name": "personal",
+  "plugins": [
+    {
+      "name": "fm-hooks",
+      "source": {
+        "source": "local",
+        "path": "./.agents/plugins/fm-hooks"
+      }
+    }
+  ]
+}
