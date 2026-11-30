@@ -1,4 +1,11 @@
+# Fleet defaults — available to every chezmoi template as .fleet.* variables.
+# Note: .chezmoidata content is top-level (no [data] wrapper).
+# Per-machine override: add [data.fleet] to the local ~/.config/chezmoi/chezmoi.toml
+# (config data takes precedence over .chezmoidata files).
 [fleet]
+    # Fleet-wide default DNS zone; overridden per-machine by .chezmoi.toml.tmpl
+    # (config data takes precedence over .chezmoidata). Referenced by
+    # firstmate/data/captain.md.tmpl and lavish-axi server launch.
     dnsDomain = "phillias.org"
 
     # Fleet-wide firewall ports managed by run_onchange_fleet-firewall.sh.tmpl.
