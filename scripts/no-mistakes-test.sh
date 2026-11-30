@@ -200,6 +200,12 @@ else
   echo "chezmoi: no changed managed plain files to apply"
 fi
 
+if [ "$fail" -ne 0 ]; then
+  echo "skipping codex fm-hooks enrollment regression test: earlier stage failures"
+else
+  "$repo/scripts/validate-codex-fm-hooks-enrollment.sh" || fail=1
+fi
+
 echo "== verify changed systemd user units"
 for path in "${changed[@]}"; do
   if is_systemd_unit "$path" && [[ "$path" != *.tmpl ]]; then
