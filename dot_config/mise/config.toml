@@ -225,7 +225,10 @@ sqlite = "3.54.1"
 "github:kunchenguid/treehouse" = "2.3.0"
 # cloudflared — Cloudflare tunnel CLI (mise registry; replaces setup.sh branch)
 cloudflared = "2025.9.0"
-# chezmoi — dotfile manager (mise registry; replaces setup.sh branch)
+# chezmoi — dotfile manager (mise registry; replaces setup.sh branch).
+# SINGLE SOURCE OF TRUTH: the CI structural job ("Install chezmoi") parses this
+# exact pin with `sed -n 's/^chezmoi = "\(.*\)"$/\1/p'`. Bump it here and CI
+# follows automatically - no separate version lives in .github/workflows/ci.yml.
 chezmoi = "2.70.4"
 go = "1.25"
 # vercel — Vercel CLI for AI Gateway management (virtual models, routing
