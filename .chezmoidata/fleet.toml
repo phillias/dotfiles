@@ -3,6 +3,8 @@
 # Per-machine override: add [data.fleet] to the local ~/.config/chezmoi/chezmoi.toml
 # (config data takes precedence over .chezmoidata files).
 [fleet]
+    kv_namespace_id = "dee7605dc7c744eda094610fa6d0fb33"
+
     # Fleet-wide default DNS zone; overridden per-machine by .chezmoi.toml.tmpl
     # (config data takes precedence over .chezmoidata). Referenced by
     # firstmate/data/captain.md.tmpl and lavish-axi server launch.
@@ -59,7 +61,7 @@
     [fleet.nodes.kalione]
         hostname = "InspironOne"
         lan_ip = "192.168.1.224"
-        mesh_ip = "100.96.0.2"
+        mesh_ip = "100.96.0.3"
         tunnel_id = "dd2af799-7400-4155-9002-9ef61e1c0cff"
         ssh_alias = "fleet-kalione"
         access_host = "ssh.phillias.org"
