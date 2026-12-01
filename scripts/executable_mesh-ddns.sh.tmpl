@@ -19,7 +19,7 @@ set -euo pipefail
 # Required commands:
 #   ip, curl, jq
 
-KV_NAMESPACE_ID="dee7605dc7c744eda094610fa6d0fb33"
+KV_NAMESPACE_ID="{{ .fleet.kv_namespace_id }}"
 HOSTNAME="$(hostname)"
 CHEZMOI_SOURCE_DIR="${CHEZMOI_SOURCE_DIR:-${HOME}/.local/share/chezmoi}"
 FLEET_TOML="${CHEZMOI_SOURCE_DIR}/.chezmoidata/fleet.toml"
