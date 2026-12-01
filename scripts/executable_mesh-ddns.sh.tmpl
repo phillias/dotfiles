@@ -20,8 +20,8 @@ set -euo pipefail
 #   ip, curl, jq
 
 KV_NAMESPACE_ID="{{ .fleet.kv_namespace_id }}"
-HOSTNAME="{{ .chezmoi.hostname }}"
-CHEZMOI_SOURCE_DIR="${CHEZMOI_SOURCE_DIR:-{{ .chezmoi.homeDir }}/local/share/chezmoi}"
+HOSTNAME="$(hostname)"
+CHEZMOI_SOURCE_DIR="${CHEZMOI_SOURCE_DIR:-${HOME}/.local/share/chezmoi}"
 FLEET_TOML="${CHEZMOI_SOURCE_DIR}/.chezmoidata/fleet.toml"
 DNSMASQ_ETC_DIR="/etc/dnsmasq.d"
 DNSMASQ_DATA_DIR="/var/lib/dnsmasq"
@@ -33,7 +33,7 @@ STAGED_MESH_HOSTS="${HOME}/.config/dnsmasq/d/mesh-hosts"
 
 # Source BWS vault loader for CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
 # shellcheck disable=SC1091
-. "{{ .chezmoi.homeDir }}/.agents/keys/load-keys.sh"
+. "${HOME}/.agents/keys/load-keys.sh"
 
 : "${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN must be set}"
 : "${CLOUDFLARE_ACCOUNT_ID:?CLOUDFLARE_ACCOUNT_ID must be set}"
