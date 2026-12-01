@@ -15,7 +15,11 @@ umask 077
 conf_dir=/run/cloudflare-ddns
 conf_file="$conf_dir/config.ini"
 record_name='*.{{ .fleet.dnsDomain }}'
+# chezmoi expands these placeholders before execution; the inner shell expands
+# the harvested variable in the login shell, not in this shell.
+# shellcheck disable=SC1083,SC2016
 runuser -u {{ .chezmoi.username }} -- rm -f {{ .chezmoi.homeDir }}/.agents/keys/.bws-cache-{{ .chezmoi.username }}.json
+# shellcheck disable=SC1083,SC2016
 harvest="$(runuser -u {{ .chezmoi.username }} -- zsh -lc 'printf "CLOUDFLARE_DDNS_API_TOKEN=%s\n" "$CLOUDFLARE_DDNS_API_TOKEN"')"
 token="$(printf '%s\n' "$harvest" | sed -n 's/^CLOUDFLARE_DDNS_API_TOKEN=//p')"
 if [ -z "$token" ]; then
