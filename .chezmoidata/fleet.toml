@@ -59,7 +59,7 @@
     [fleet.nodes.kalione]
         hostname = "InspironOne"
         lan_ip = "192.168.1.224"
-        mesh_ip = "100.96.0.2"
+        mesh_ip = "100.96.0.3"
         tunnel_id = "dd2af799-7400-4155-9002-9ef61e1c0cff"
         ssh_alias = "fleet-kalione"
         access_host = "ssh.phillias.org"
