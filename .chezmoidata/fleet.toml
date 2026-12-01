@@ -29,6 +29,18 @@
         name = "opencode-serve"
         rate_limit = false
 
+    # Fleet-wide DNS ports managed by run_onchange_fleet-firewall.sh.tmpl.
+    # Separate from .fleet.ports because DNS serves a different purpose
+    # (mesh name resolution via dnsmasq) and never needs rate limiting.
+    [[fleet.dns_ports]]
+        number = 53
+        protocol = "udp"
+        name = "dns"
+    [[fleet.dns_ports]]
+        number = 53
+        protocol = "tcp"
+        name = "dns-tcp"
+
     # Fleet node registry — maps chezmoi hostname to fleet node identity.
     # Each node gets its own RESTIC_PASSWORD (age-encrypted) and S3 bucket subpath.
     #
