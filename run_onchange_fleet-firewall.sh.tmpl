@@ -20,8 +20,9 @@ set -euo pipefail
 {{- range .fleet.ports }}
 {{- $dports = append $dports (toString .number) }}
 {{- end }}
+{{- $dnsportsConfig := dig "dns_ports" (list) .fleet }}
 {{- $dnsports := list }}
-{{- range .fleet.dns_ports }}
+{{- range $dnsportsConfig }}
 {{- $dnsports = append $dnsports (toString .number) }}
 {{- end }}
 
@@ -56,7 +57,7 @@ done
 add_rule 1 -p tcp -m multiport --dports "{{ join "," $dports }}" -s 127.0.0.0/8 -j ACCEPT
 add_rule 2 -p tcp -m multiport --dports "{{ join "," $dports }}" -s 172.16.0.0/12 -j ACCEPT
 pos=3
-{{- range .fleet.dns_ports }}
+{{- range $dnsportsConfig }}
 
 # Port {{ .number }}/{{ .protocol }} ({{ .name }}) local exemptions
 add_rule "$pos" -p {{ .protocol }} --dport {{ .number }} -s 127.0.0.0/8 -j ACCEPT
@@ -80,7 +81,7 @@ add_rule "$pos" -p {{ .protocol }} --dport {{ .number }} -j ACCEPT
 pos=$((pos + 1))
 {{- end }}
 {{- end }}
-{{- range .fleet.dns_ports }}
+{{- range $dnsportsConfig }}
 
 # DNS port {{ .number }}/{{ .protocol }} ({{ .name }}); deliberately not rate limited
 add_rule "$pos" -p {{ .protocol }} --dport {{ .number }} -j ACCEPT
@@ -89,5 +90,9 @@ pos=$((pos + 1))
 
 sudo -n mkdir -p /etc/iptables
 sudo -n sh -c 'iptables-save > /etc/iptables/rules.v4'
+{{- if $dnsports }}
 echo "[fleet-firewall] INPUT rules applied for ports {{ join "," $dports }} and dns_ports {{ join "," $dnsports }}; persisted /etc/iptables/rules.v4"
+{{- else }}
+echo "[fleet-firewall] INPUT rules applied for ports {{ join "," $dports }}; persisted /etc/iptables/rules.v4"
+{{- end }}
 {{ end }}
