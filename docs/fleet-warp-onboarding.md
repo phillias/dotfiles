@@ -164,9 +164,12 @@ ExecStart=%h/.local/share/mise/shims/opencode serve --port 4096 --hostname 0.0.0
 ```
 
 The chezmoi hook `run_onchange_fleet-firewall.sh.tmpl` accepts TCP/4096 in
-iptables INPUT (port list `.fleet.ports` in `.chezmoidata/fleet.toml`) and
-persists it to `/etc/iptables/rules.v4`, so a node that has run `chezmoi
-apply` needs no manual firewall change.
+iptables INPUT (from `.fleet.ports` in `.chezmoidata/fleet.toml`) and, when
+configured, accepts mesh DNS on UDP/TCP 53 from `.fleet.dns_ports`. DNS rules
+are unthrottled and exempt loopback and Docker bridge sources; omitting
+`dns_ports` leaves them out. The hook persists the rules to
+`/etc/iptables/rules.v4`, so a node that has run `chezmoi apply` needs no
+manual firewall change.
 
 Then reload and restart:
 

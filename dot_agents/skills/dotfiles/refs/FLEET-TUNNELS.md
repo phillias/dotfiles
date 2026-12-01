@@ -19,6 +19,9 @@ an administrator's laptop.
   `mesh-ddns` rewrites it at runtime from the live WARP Mesh IPs.
 - TCP/4096 is accepted by the chezmoi hook `run_onchange_fleet-firewall.sh.tmpl`
   (port list `.fleet.ports` in `fleet.toml`, alongside rate-limited :22/:2022).
+- Optional `.fleet.dns_ports` entries in `fleet.toml` add unthrottled UDP/TCP
+  53 rules for mesh DNS; loopback and Docker bridge sources are exempt, and
+  omitting the section is a no-op.
 
 ## Units (chezmoi: `dot_config/systemd/user/`)
 

@@ -44,7 +44,7 @@ Fresh-install bootstrap troubleshooting (first-time setup failing) → load `dot
 The `scripts/` directory also holds standalone one-off installers (setup.sh, setup-omp.sh,
 install-fleet-networking.sh) — they are NOT chezmoi run scripts. Fleet iptables rules are the
 exception: they live in the chezmoi hook run_onchange_fleet-firewall.sh.tmpl (ports from
-.chezmoidata/fleet.toml .fleet.ports).
+.chezmoidata/fleet.toml .fleet.ports and optional .fleet.dns_ports).
 
 ### Kimi harness bootstrap
 

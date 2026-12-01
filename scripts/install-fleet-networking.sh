@@ -20,8 +20,9 @@
 #
 # Firewall rules are NOT managed here. The chezmoi hook
 # run_onchange_fleet-firewall.sh.tmpl owns the iptables INPUT rules for every
-# port in .chezmoidata/fleet.toml (.fleet.ports): rate limits on :22/:2022,
-# ACCEPT on :4096. Run `chezmoi apply` after first boot.
+# port in .chezmoidata/fleet.toml (.fleet.ports), plus optional .fleet.dns_ports:
+# rate limits on :22/:2022, ACCEPT on :4096, and unthrottled mesh DNS on UDP/TCP
+# :53 when configured. Run `chezmoi apply` after first boot.
 #
 # The fallback daemon is an independently managed safety net. Enable it only
 # during a captain-approved migration window after verifying the router path.
@@ -240,8 +241,8 @@ cat <<INFO
 Firewall: iptables rules are NOT set by this script. They are owned by the
 chezmoi hook run_onchange_fleet-firewall.sh.tmpl (ports from
 .chezmoidata/fleet.toml). Run \`chezmoi apply\` after first boot so :${SSH_PORT},
-:${ET_PORT} (rate-limited) and :4096 are accepted and persisted to
-/etc/iptables/rules.v4.
+:${ET_PORT} (rate-limited), :4096, and, when .fleet.dns_ports is configured,
+UDP/TCP :53 are accepted and persisted to /etc/iptables/rules.v4.
 
 Verify:
 
