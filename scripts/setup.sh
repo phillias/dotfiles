@@ -223,7 +223,7 @@ gh repo deploy-key add "${DEPLOY_KEY}.pub" --repo phillias/dotfiles --title "che
 # ── 8b. Provision per-repo GitHub deploy keys (pirate, selfhost) ──
 # Each additional repo (pirate, selfhost) gets its own minted ed25519 deploy
 # key registered on its repo, plus a matching Host block managed in
-# dot_ssh/config.tmpl (applied by chezmoi before this point). Extensible:
+# dot_ssh/private_config.tmpl (applied by chezmoi before this point). Extensible:
 # append repos to DEPLOY_KEY_REPOS.
 if gh auth status &>/dev/null 2>&1 && [ -d "$HOME/.ssh" ]; then
     DEPLOY_KEY_REPOS=(pirate selfhost)

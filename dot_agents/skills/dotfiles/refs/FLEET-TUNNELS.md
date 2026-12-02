@@ -38,7 +38,7 @@ any deployed opencode unit is still disabled. autossh is no longer a node prereq
 
 ## SSH aliases
 
-The `fleet-*` SSH aliases are DATA-DRIVEN: `dot_ssh/config.tmpl` renders one
+The `fleet-*` SSH aliases are DATA-DRIVEN: `dot_ssh/private_config.tmpl` renders one
 Host block per `.fleet.nodes` entry in `.chezmoidata/fleet.toml`
 (`ssh_alias`, `access_host`, `ssh_user`), so registering a node in fleet.toml
 gives every fleet node its alias on next apply. `tunnel_port` is kept in
@@ -72,7 +72,7 @@ node (pull + chezmoi apply + restart serve).
    (`ssh_alias`, `access_host`, `ssh_user`, `mesh_ip`) and the per-host
    restic password.
 2. Merge the PR. Every EXISTING node picks up the new node's alias
-   (data-driven `fleet-*` block in `dot_ssh/config.tmpl`) and its
+   (data-driven `fleet-*` block in `dot_ssh/private_config.tmpl`) and its
    `<node>.mesh` entry on next sync+apply.
 3. On the new node itself, setup.sh Phase 7b (post-apply) probes every
    fleet alias with accept-new to record host keys into

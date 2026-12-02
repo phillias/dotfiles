@@ -86,7 +86,7 @@ Firewall rules are owned by the chezmoi hook `run_onchange_fleet-firewall.sh.tmp
 
 Host-level ET and fallback-SSH units are versioned in `systemd/system/` and installed by the host installer into `/etc/systemd/system/`. They are system services: do not place them in `~/.config/systemd/user/`, because sshd owns privileged ports and must start before login. `sshd-fallback.service` has no `Conflicts=sshd.service ssh.service`; it listens on `:10022` and must coexist with the normal port-22 daemon.
 
-From the laptop: `et -u ubuntu et-oci1` (the `et-oci1` alias in `dot_ssh/config.tmpl` points to `et.phillias.net:22`, with no cloudflared client).
+From the laptop: `et -u ubuntu et-oci1` (the `et-oci1` alias in `dot_ssh/private_config.tmpl` points to `et.phillias.net:22`, with no cloudflared client).
 
 ## What's Managed
 

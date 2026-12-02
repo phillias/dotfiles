@@ -15,11 +15,11 @@ paths = [
   '''^dot_agents/skills/workers-best-practices/references/rules\.md''',
 ]
 
-# dot_ssh/config.tmpl:12 — "# Register ..." prose comment; identifiers only.
+# dot_ssh/private_config.tmpl:12 — "# Register ..." prose comment; identifiers only.
 [[allowlists]]
 description = "ssh-config comment prose (verified 2026-09-14)"
 paths = [
-  '''^dot_ssh/config\.tmpl''',
+  '''^dot_ssh/private_config\.tmpl''',
 ]
 fingerprints = [
   "4bd48df35ac00f4a286f55bbe4096e6950083ba4:dot_ssh/config.tmpl:generic-api-key:12",
