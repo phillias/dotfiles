@@ -44,7 +44,7 @@
     # Fleet node registry — maps chezmoi hostname to fleet node identity.
     # Each node gets its own RESTIC_PASSWORD (age-encrypted) and S3 bucket subpath.
     #
-    # Mesh fields (consumed by dot_ssh/config.tmpl fleet-alias block and
+    # Mesh fields (consumed by dot_ssh/private_config.tmpl fleet-alias block and
     # scripts/setup.sh Phase 7b): ssh_alias = the fleet-* Host alias every
     # node uses to reach this node (mesh SSH transport, deploy key);
     # access_host = the hostname used by the SSH transport;

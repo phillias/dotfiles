@@ -73,9 +73,9 @@ chezmoi-axi re-add --all      # re-add all changed files
 
 Example verdict:
 ```
-skipped: ~/.ssh/config is template-managed (source dot_ssh/config.tmpl)
+skipped: ~/.ssh/config is template-managed (source dot_ssh/private_config.tmpl)
   re-add cannot merge live-file edits into a template - edit the template directly
-  verify: chezmoi execute-template < dot_ssh/config.tmpl | diff - ~/.ssh/config
+  verify: chezmoi execute-template < dot_ssh/private_config.tmpl | diff - ~/.ssh/config
 ```
 
 ### `chezmoi-axi apply`
