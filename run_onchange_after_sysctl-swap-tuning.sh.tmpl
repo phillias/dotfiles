@@ -1,0 +1,30 @@
+{{- if and (eq .chezmoi.os "linux") (eq .chezmoi.hostname "primary") -}}
+#!/bin/bash
+set -euo pipefail
+
+# Manages /etc/sysctl.d/90-swap-tuning.conf on primary (23GB RAM).
+# The heredoc below is the complete file; editing it changes this script's
+# hash, so run_onchange_ re-installs and reloads it on the next apply.
+# Values are sized for primary's RAM, so other fleet hosts are skipped.
+
+TARGET=/etc/sysctl.d/90-swap-tuning.conf
+TMP=$(mktemp)
+trap 'rm -f "$TMP"' EXIT
+
+cat > "$TMP" <<'EOF'
+# Tune swap behavior for 23GB server — reduce swap aggressiveness
+vm.swappiness=10
+vm.min_free_kbytes=131072
+vm.vfs_cache_pressure=200
+# Cap dirty pages so writeback bursts on a nearly-full disk cannot stall
+# kcompactd and freeze the system (incident 2026-12-02; defaults 20/10)
+vm.dirty_ratio=10
+vm.dirty_background_ratio=5
+EOF
+
+if ! sudo -n cmp -s "$TMP" "$TARGET" 2>/dev/null; then
+    echo "[sysctl] installing $TARGET"
+    sudo -n install -m 0644 -o root -g root "$TMP" "$TARGET"
+fi
+sudo -n sysctl -q -p "$TARGET"
+{{- end }}
