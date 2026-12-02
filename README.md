@@ -97,6 +97,7 @@ From the laptop: `et -u ubuntu et-oci1` (the `et-oci1` alias in `dot_ssh/private
 | **Agent Skills** | 60+ synced skills (CE suite, AXI tools, Cloudflare, debugging, design) |
 | **Secrets** | All provider keys age-encrypted (Google, Cloudflare, Composio, Telegram, etc.) |
 | **Systemd** | catalog drift, self-improvement, telemetry, Cloudflare tunnel; hermes-managed units external (honcho scheduler retired) |
+| **System Tuning** | On `primary`, manages `/etc/sysctl.d/90-swap-tuning.conf`: `swappiness=10`, `min_free_kbytes=131072`, `vfs_cache_pressure=200`, `dirty_ratio=10`, `dirty_background_ratio=5` |
 | **SSH** | 6+ key pairs, all age-encrypted |
 
 ## Agent Harness
