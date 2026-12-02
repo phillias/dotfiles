@@ -128,3 +128,15 @@
 .agents/skills/opencode-omo-config
 .config/opencode/skills/opencode-omo-config
 
+# Uncontrolled opencode drift artifacts (not chezmoi-managed; override the
+# controlled config at ~/.config/opencode/). ~/.opencode holds a stale
+# opencode.json, a v1.18.29 bin/ shadowing the mise-managed binary, and
+# superseded commands/; firstmate entries are the plugins-build npm manifest
+# plus guards against bin/ and opencode.json recreation. Keeps
+# ~/firstmate/.opencode/{plugins,commands,node_modules,.gitignore} (tracked).
+.opencode/
+firstmate/.opencode/package.json
+firstmate/.opencode/package-lock.json
+firstmate/.opencode/bin/
+firstmate/.opencode/opencode.json
+
