@@ -61,6 +61,7 @@
         access_host = "ssh.phillias.us"
         ssh_user = "phillias"
         tunnel_port = 14002
+        ram_mb = 8192
     [fleet.nodes.oci1]
         hostname = "oci1"
         lan_ip = "10.0.0.245"
@@ -70,6 +71,7 @@
         access_host = "ssh.phillias.net"
         ssh_user = "ubuntu"
         tunnel_port = 14004
+        ram_mb = 1024
     [fleet.nodes.kalione]
         hostname = "InspironOne"
         lan_ip = "192.168.1.224"
@@ -79,6 +81,7 @@
         access_host = "ssh.phillias.org"
         ssh_user = "phillias"
         tunnel_port = 14003
+        ram_mb = 8192
     [fleet.nodes.primary]
         hostname = "primary"
         lan_ip = "10.0.0.149"
@@ -88,3 +91,4 @@
         access_host = "ssh.phillias.cc"
         ssh_user = "ubuntu"
         tunnel_port = 14001
+        ram_mb = 23000

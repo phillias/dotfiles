@@ -1,30 +1,64 @@
-{{- if and (eq .chezmoi.os "linux") (eq .chezmoi.hostname "primary") -}}
+{{- if eq .chezmoi.os "linux" -}}
 #!/bin/bash
 set -euo pipefail
 
-# Manages /etc/sysctl.d/90-swap-tuning.conf on primary (23GB RAM).
-# The heredoc below is the complete file; editing it changes this script's
-# hash, so run_onchange_ re-installs and reloads it on the next apply.
-# Values are sized for primary's RAM, so other fleet hosts are skipped.
+# Manages /etc/sysctl.d/90-swap-tuning.conf on all Linux fleet nodes.
+# Values are computed from /proc/meminfo at apply time, so they scale
+# automatically to each host's RAM. Editing this script changes its hash,
+# so run_onchange_ re-installs and reloads it on the next apply.
 
 TARGET=/etc/sysctl.d/90-swap-tuning.conf
 TMP=$(mktemp)
 trap 'rm -f "$TMP"' EXIT
 
-cat > "$TMP" <<'EOF'
-# Tune swap behavior for 23GB server — reduce swap aggressiveness
-vm.swappiness=10
-vm.min_free_kbytes=131072
-vm.vfs_cache_pressure=200
+# --- Read total RAM in kB from /proc/meminfo ---
+MEM_KB=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+MEM_MB=$((MEM_KB / 1024))
+
+# --- Scale sysctl values by RAM tier ---
+# Swappiness: less aggressive on larger hosts
+if   [ "$MEM_MB" -ge 16000 ]; then SWAPPINESS=10
+elif [ "$MEM_MB" -ge  8000 ]; then SWAPPINESS=15
+elif [ "$MEM_MB" -ge  4000 ]; then SWAPPINESS=20
+else                               SWAPPINESS=30
+fi
+
+# min_free_kbytes: ~0.5% of RAM, clamped [32768, 262144]
+MIN_FREE=$((MEM_KB / 200))
+[ "$MIN_FREE" -lt 32768 ]  && MIN_FREE=32768
+[ "$MIN_FREE" -gt 262144 ] && MIN_FREE=262144
+
+# vfs_cache_pressure: reclaim dentry/inode caches more aggressively
+if   [ "$MEM_MB" -ge 16000 ]; then VFS_PRESSURE=200
+elif [ "$MEM_MB" -ge  8000 ]; then VFS_PRESSURE=150
+else                               VFS_PRESSURE=100
+fi
+
+# dirty ratios: cap so writeback bursts cannot stall kcompactd
+# (incident 2026-12-02; Linux defaults 20/10)
+if   [ "$MEM_MB" -ge 16000 ]; then DIRTY_RATIO=10;  DIRTY_BG_RATIO=5
+elif [ "$MEM_MB" -ge  8000 ]; then DIRTY_RATIO=10;  DIRTY_BG_RATIO=5
+else                               DIRTY_RATIO=15;  DIRTY_BG_RATIO=8
+fi
+
+# Netlink buffer: prevent ENOBUFS crashes on WARP daemon with high route churn
+# 4 MiB on hosts >= 8 GB, 2 MiB otherwise
+if [ "$MEM_MB" -ge 8000 ]; then NL_BUF=4194304; else NL_BUF=2097152; fi
+
+cat > "$TMP" <<EOF
+# Tune swap behavior for ${MEM_MB}MB server — reduce swap aggressiveness
+vm.swappiness=${SWAPPINESS}
+vm.min_free_kbytes=${MIN_FREE}
+vm.vfs_cache_pressure=${VFS_PRESSURE}
 # Cap dirty pages so writeback bursts on a nearly-full disk cannot stall
 # kcompactd and freeze the system (incident 2026-12-02; defaults 20/10)
-vm.dirty_ratio=10
-vm.dirty_background_ratio=5
+vm.dirty_ratio=${DIRTY_RATIO}
+vm.dirty_background_ratio=${DIRTY_BG_RATIO}
 # Netlink buffer — prevent ENOBUFS crashes on WARP daemon with high route churn
-net.core.rmem_max=4194304
-net.core.rmem_default=4194304
-net.core.wmem_max=4194304
-net.core.wmem_default=4194304
+net.core.rmem_max=${NL_BUF}
+net.core.rmem_default=${NL_BUF}
+net.core.wmem_max=${NL_BUF}
+net.core.wmem_default=${NL_BUF}
 EOF
 
 if ! sudo -n cmp -s "$TMP" "$TARGET" 2>/dev/null; then
