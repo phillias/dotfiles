@@ -20,6 +20,11 @@ vm.vfs_cache_pressure=200
 # kcompactd and freeze the system (incident 2026-12-02; defaults 20/10)
 vm.dirty_ratio=10
 vm.dirty_background_ratio=5
+# Netlink buffer — prevent ENOBUFS crashes on WARP daemon with high route churn
+net.core.rmem_max=4194304
+net.core.rmem_default=4194304
+net.core.wmem_max=4194304
+net.core.wmem_default=4194304
 EOF
 
 if ! sudo -n cmp -s "$TMP" "$TARGET" 2>/dev/null; then
