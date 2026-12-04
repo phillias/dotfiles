@@ -5,6 +5,10 @@
 [fleet]
     kv_namespace_id = "dee7605dc7c744eda094610fa6d0fb33"
 
+    # WARP Zero Trust organization name — used by warp-enrollment-check to
+    # verify the node is enrolled in the correct team.
+    warp_org = "phillias"
+
     # Fleet-wide default DNS zone; overridden per-machine by .chezmoi.toml.tmpl
     # (config data takes precedence over .chezmoidata). Referenced by
     # firstmate/data/captain.md.tmpl and lavish-axi server launch.
@@ -50,7 +54,11 @@
     # access_host = the hostname used by the SSH transport;
     # ssh_user = remote login user; mesh_ip = static seed for the node's WARP
     # Mesh IP (dot_config/dnsmasq/d/mesh-hosts.tmpl; mesh-ddns publishes the
-    # live value). tunnel_port = the local port of the RETIRED autossh tunnel
+    # live value and warns on drift from this seed).  The SSH config now
+    # resolves peers via <hostname>.mesh (dnsmasq) instead of the seed IP,
+    # so mesh_ip drift no longer requires a config update — but the seed
+    # should be updated when a re-registration changes the mesh IP.
+    # tunnel_port = the local port of the RETIRED autossh tunnel
     # to this node (no longer consumed; kept as a historical record).
     [fleet.nodes.kali]
         hostname = "CabinInspiron22Kali"

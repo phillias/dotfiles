@@ -42,6 +42,7 @@ KV_BASE="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/
 
 log() { printf 'mesh-ddns: %s\n' "$*"; }
 die() { log "ERROR: $1" >&2; exit "${2:-1}"; }
+warn() { log "WARN: $1" >&2; }
 
 resolve_mesh_ip() {
     local mesh_ip
@@ -91,6 +92,34 @@ resolve_lan_ip() {
     fi
     valid_ip "$lan_ip" || die "invalid LAN IP: ${lan_ip}"
     printf '%s' "$lan_ip"
+}
+
+check_mesh_ip_drift() {
+    local live_ip="$1" node_key="$2" seed_ip
+    [[ -n "$node_key" && -f "$FLEET_TOML" ]] || return 0
+    seed_ip=$(awk -v key="$node_key" '
+        /^[[:space:]]*\[fleet\.nodes\.[^]]+\][[:space:]]*$/ {
+            section=$0
+            sub(/^[[:space:]]*/, "", section)
+            sub(/^\[fleet\.nodes\./, "", section)
+            sub(/\]$/, "", section)
+            sub(/[[:space:]]*$/, "", section)
+            current=section
+        }
+        /^[[:space:]]*mesh_ip[[:space:]]*=/ {
+            if (current == key) {
+                value=$0
+                sub(/^[^=]*=[[:space:]]*"/, "", value)
+                sub(/"[[:space:]]*$/, "", value)
+                print value
+                exit
+            }
+        }
+    ' "$FLEET_TOML")
+    [[ -n "$seed_ip" ]] || return 0
+    if [[ "$live_ip" != "$seed_ip" ]]; then
+        warn "mesh IP drift detected for ${node_key}: live=${live_ip} fleet.toml seed=${seed_ip} — update the seed if this is expected (e.g. after WARP re-registration)"
+    fi
 }
 
 valid_ip() {
@@ -268,6 +297,8 @@ main() {
 
     kv_put "$node_key" "$mesh_ip"
     log "published ${node_key}=${mesh_ip} to KV"
+
+    check_mesh_ip_drift "$mesh_ip" "$node_key"
 
     if deploy_mesh_conf; then
         config_changed=0

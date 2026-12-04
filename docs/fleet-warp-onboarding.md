@@ -277,6 +277,79 @@ fleet-chat send --node <name> --prompt "ping"
 fleet-chat latest --node <name> --session <session-id>
 ```
 
+## WARP enrollment recovery
+
+When a node loses its WARP enrollment (e.g. after a `warp-svc` crash, package
+upgrade, or prolonged disconnect), two recovery paths are available. The key
+difference: **light refresh preserves the mesh IP**; **full re-registration
+allocates a new mesh IP** and requires downstream updates.
+
+### Light refresh (preserves mesh IP)
+
+Use when `warp-cli status` shows Registration Missing, `warp-cli registration
+show` returns an error, or the device appears disconnected in the Zero Trust
+dashboard but the registration is not deleted.
+
+```bash
+warp-cli --accept-tos disconnect
+warp-cli --accept-tos mdm refresh
+warp-cli --accept-tos connect
+```
+
+Verify:
+
+```bash
+warp-cli --accept-tos status             # Connected + Network: healthy
+warp-cli --accept-tos registration show  # Organization: phillias, non-null Device ID
+```
+
+The mesh IP (e.g. `100.96.0.7`) should be unchanged — confirm with
+`ip -4 addr show CloudflareWARP`.
+
+### Full re-registration (changes mesh IP)
+
+Use when the device was deleted from the Zero Trust dashboard, or light refresh
+fails with `ApiMismatch(Invalidated)` or similar. This path **allocates a new
+mesh IP**, triggering a cascade of downstream updates.
+
+```bash
+warp-cli --accept-tos registration delete
+warp-cli --accept-tos registration new phillias
+warp-cli --accept-tos connect
+```
+
+If headless MDM auto-enrollment is configured (`/var/lib/cloudflare-warp/mdm.xml`
+with service auth credentials), `registration new` succeeds unattended.
+Otherwise, browser-based auth is required — use a headless auth session or an
+SSH port-forward to reach `https://<team>.cloudflareaccess.com/warp` on the
+node.
+
+Post-re-registration steps (because the mesh IP changed):
+
+1. Record the new mesh IP: `ip -4 addr show CloudflareWARP`
+2. Update `fleet.toml` seed: change the node's `mesh_ip` to the new value
+3. Commit the fleet.toml change and let `chezmoi-sync-cron` propagate it
+4. Run `mesh-ddns` on the node to publish the new IP to KV
+5. SSH config (`.mesh` hostnames) picks up the new IP automatically via
+   dnsmasq; no SSH config edit needed
+6. Verify from a peer: `getent hosts <hostname>.mesh` and `fleet-chat list-nodes`
+
+### Drift detection
+
+The `mesh-ddns` script compares the live mesh IP against the `fleet.toml` seed
+on every run. When they differ, it emits a warning to stderr:
+
+```
+mesh-ddns: WARN: mesh IP drift detected for primary: live=100.96.0.5 fleet.toml seed=100.96.0.1 — update the seed if this is expected (e.g. after WARP re-registration)
+```
+
+This would have caught the Dec 3 2026 incident (100.96.0.1→0.5 drift)
+immediately instead of requiring manual diagnosis.
+
+The `warp-enrollment-check` script provides a separate probe for fleetdeck
+integration, outputting OK/WARN/FAIL based on org membership and connection
+status.
+
 ## Fallback and rollback
 
 The autossh tunnel layer is **retired**: WARP Mesh is the primary inter-node

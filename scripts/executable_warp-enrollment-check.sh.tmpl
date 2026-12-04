@@ -1,0 +1,63 @@
+#!/bin/bash
+set -euo pipefail
+
+# warp-enrollment-check — Probe WARP enrollment health for fleetdeck.
+#
+# Outputs a single line: OK, WARN, or FAIL, followed by a space and a brief
+# reason. Designed as a fleetdeck probe card candidate.
+#
+# Exit 0 for OK/WARN (actionable by operator), exit 1 for FAIL (requires
+# intervention).
+
+EXPECTED_ORG="{{ .fleet.warp_org | default "phillias" }}"
+
+check_org() {
+    local org
+    org=$(warp-cli --accept-tos registration show 2>/dev/null | awk '/Organization:/ {print $2; exit}') || return 1
+    if [[ -z "$org" ]]; then
+        printf 'no-org'
+        return 1
+    fi
+    if [[ "$org" != "$EXPECTED_ORG" ]]; then
+        printf 'wrong-org:%s' "$org"
+        return 1
+    fi
+    printf 'ok'
+    return 0
+}
+
+check_status() {
+    local status
+    status=$(warp-cli --accept-tos status 2>/dev/null | awk '/Status update:/ {print $3; exit}') || return 1
+    if [[ "$status" != "Connected" ]]; then
+        printf 'disconnected:%s' "${status:-unknown}"
+        return 1
+    fi
+    printf 'ok'
+    return 0
+}
+
+main() {
+    local org_result org_rc status_result status_rc
+    org_result=$(check_org); org_rc=$?
+    status_result=$(check_status); status_rc=$?
+
+    if (( org_rc == 0 && status_rc == 0 )); then
+        printf 'OK org=%s status=Connected\n' "$EXPECTED_ORG"
+        exit 0
+    fi
+
+    if (( org_rc != 0 )); then
+        if [[ "$org_result" == "no-org" ]]; then
+            printf 'FAIL org=missing status=%s\n' "${status_result}"
+            exit 1
+        fi
+        printf 'WARN org=%s(expected=%s) status=%s\n' "${org_result#wrong-org:}" "$EXPECTED_ORG" "${status_result}"
+        exit 0
+    fi
+
+    printf 'WARN org=ok status=%s\n' "${status_result}"
+    exit 0
+}
+
+main "$@"
