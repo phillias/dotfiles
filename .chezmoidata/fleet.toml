@@ -60,13 +60,19 @@
     # should be updated when a re-registration changes the mesh IP.
     # tunnel_port = the local port of the RETIRED autossh tunnel
     # to this node (no longer consumed; kept as a historical record).
+    # Shared web tunnel IDs — multi-connector tunnels for web traffic.
+    # dev-web: *.phillias.us (connectors on kali + kalione)
+    # prod-web: *.phillias.cc (connectors on primary + oci1)
+    dev_web_tunnel_id = "f69f98c7-4101-4771-8a43-0569693bbd99"
+    prod_web_tunnel_id = ""
+
     [fleet.nodes.kali]
         hostname = "CabinInspiron22Kali"
         lan_ip = "192.168.1.173"
         mesh_ip = "100.96.0.7"
         tunnel_id = "c0118086-2b95-4766-990d-5b44ecf5e05a"
         ssh_alias = "fleet-kali"
-        access_host = "ssh.phillias.us"
+        access_host = "ssh-kali.phillias.us"
         ssh_user = "phillias"
         tunnel_port = 14002
         ram_mb = 8192
@@ -86,7 +92,7 @@
         mesh_ip = "100.96.0.3"
         tunnel_id = "dd2af799-7400-4155-9002-9ef61e1c0cff"
         ssh_alias = "fleet-kalione"
-        access_host = "ssh.phillias.org"
+        access_host = "ssh-kalione.phillias.org"
         ssh_user = "phillias"
         tunnel_port = 14003
         ram_mb = 8192

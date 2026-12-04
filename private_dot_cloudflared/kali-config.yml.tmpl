@@ -1,0 +1,8 @@
+tunnel: {{ .fleet.nodes.kali.tunnel_id }}
+credentials-file: /etc/cloudflared/{{ .fleet.nodes.kali.tunnel_id }}.json
+ingress:
+  - hostname: ssh-kali.phillias.us
+    service: ssh://localhost:22
+  - hostname: et-kali.phillias.us
+    service: tcp://localhost:2022
+  - service: http_status:404
