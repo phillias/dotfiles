@@ -1,0 +1,8 @@
+tunnel: {{ .fleet.nodes.kalione.tunnel_id }}
+credentials-file: /etc/cloudflared/{{ .fleet.nodes.kalione.tunnel_id }}.json
+ingress:
+  - hostname: ssh-kalione.phillias.org
+    service: ssh://localhost:22
+  - hostname: et-kalione.phillias.org
+    service: tcp://127.0.0.1:2022
+  - service: http_status:404

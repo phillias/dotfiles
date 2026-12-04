@@ -1,0 +1,12 @@
+[Unit]
+Description=Cloudflared dev-web tunnel
+After=network.target
+
+[Service]
+Type=notify
+ExecStart={{ .chezmoi.homeDir }}/.local/bin/cloudflared tunnel --config {{ .chezmoi.homeDir }}/.cloudflared/dev-web.yml run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

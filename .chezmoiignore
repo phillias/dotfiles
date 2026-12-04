@@ -110,3 +110,18 @@ docker/bench-studio/.env
 # `chezmoi add` from tracking the path again. Apply leaves an existing file
 # in place; re-seed that host only after moving the old copy aside.
 .local/share/opencode/auth.json
+
+# ── Cloudflared tunnel configs — host-scoped ──────────────────
+# Per-node system-scope configs: only deploy the one matching this host.
+{{- if ne .chezmoi.hostname "CabinInspiron22Kali" }}
+.cloudflared/kali-config.yml
+{{- end }}
+{{- if ne .chezmoi.hostname "InspironOne" }}
+.cloudflared/kalione-config.yml
+{{- end }}
+
+# Dev-web connector: only on dev nodes (kali + kalione)
+{{- if and (ne .chezmoi.hostname "CabinInspiron22Kali") (ne .chezmoi.hostname "InspironOne") }}
+.config/systemd/user/cloudflared-dev-web.service
+.cloudflared/dev-web.yml
+{{- end }}

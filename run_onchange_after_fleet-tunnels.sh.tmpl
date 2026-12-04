@@ -1,0 +1,31 @@
+{{- /* Render the per-node /etc/cloudflared/config.yml and restart the system tunnel. */ -}}
+#!/usr/bin/env bash
+set -euo pipefail
+
+NODE_KEY="{{ .chezmoi.hostname }}"
+
+{{- $node := "" }}
+{{- if eq .chezmoi.hostname "CabinInspiron22Kali" }}{{ $node = "kali" }}{{ end }}
+{{- if eq .chezmoi.hostname "InspironOne" }}{{ $node = "kalione" }}{{ end }}
+{{- if eq .chezmoi.hostname "oci1" }}{{ $node = "oci1" }}{{ end }}
+{{- if eq .chezmoi.hostname "primary" }}{{ $node = "primary" }}{{ end }}
+
+{{- if $node }}
+
+TUNNEL_ID="{{ index .fleet.nodes $node "tunnel_id" }}"
+CONFIG_SRC="{{ .chezmoi.homeDir }}/.cloudflared/{{ $node }}-config.yml"
+CONFIG_DST="/etc/cloudflared/config.yml"
+
+if [ ! -f "$CONFIG_SRC" ]; then
+    echo "fleet-tunnels: $CONFIG_SRC not found, skipping"
+    exit 0
+fi
+
+if ! diff -q "$CONFIG_SRC" "$CONFIG_DST" >/dev/null 2>&1; then
+    echo "fleet-tunnels: updating $CONFIG_DST"
+    sudo cp "$CONFIG_SRC" "$CONFIG_DST"
+    sudo chmod 644 "$CONFIG_DST"
+    sudo systemctl restart cloudflared || true
+fi
+
+{{- end }}

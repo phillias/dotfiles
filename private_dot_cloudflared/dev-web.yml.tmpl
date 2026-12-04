@@ -1,0 +1,8 @@
+tunnel: {{ .fleet.dev_web_tunnel_id }}
+credentials-file: {{ .chezmoi.homeDir }}/.cloudflared/{{ .fleet.dev_web_tunnel_id }}.json
+ingress:
+  - hostname: "*.phillias.us"
+    service: http://localhost:80
+    originRequest:
+      noTLSVerify: true
+  - service: http_status:404
