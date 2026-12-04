@@ -85,7 +85,7 @@
     [fleet.nodes.primary]
         hostname = "primary"
         lan_ip = "10.0.0.149"
-        mesh_ip = "100.96.0.1"
+        mesh_ip = "100.96.0.5"
         tunnel_id = "d8787ea7-f3db-4b14-b9da-20a8e244809a"
         ssh_alias = "fleet-primary"
         access_host = "ssh.phillias.cc"
