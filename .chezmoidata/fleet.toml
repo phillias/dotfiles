@@ -72,7 +72,7 @@
         mesh_ip = "100.96.0.7"
         tunnel_id = "c0118086-2b95-4766-990d-5b44ecf5e05a"
         ssh_alias = "fleet-kali"
-        access_host = "ssh-kali.phillias.us"
+        access_host = "ssh.phillias.us"
         ssh_user = "phillias"
         tunnel_port = 14002
         ram_mb = 8192
@@ -92,7 +92,7 @@
         mesh_ip = "100.96.0.3"
         tunnel_id = "dd2af799-7400-4155-9002-9ef61e1c0cff"
         ssh_alias = "fleet-kalione"
-        access_host = "ssh-kalione.phillias.org"
+        access_host = "ssh.phillias.org"
         ssh_user = "phillias"
         tunnel_port = 14003
         ram_mb = 8192
