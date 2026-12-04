@@ -5,4 +5,8 @@ ingress:
     service: ssh://localhost:22
   - hostname: et-kalione.phillias.org
     service: tcp://127.0.0.1:2022
+  - hostname: ssh.phillias.org
+    service: ssh://localhost:22
+  - hostname: et.phillias.org
+    service: tcp://127.0.0.1:2022
   - service: http_status:404
