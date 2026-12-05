@@ -30,7 +30,7 @@ an administrator's laptop.
 | `opencode-serve.service` | `opencode serve --port 4096 --hostname 0.0.0.0`, rooted at `~/firstmate` for hosted sessions and using the shared `~/.config/opencode` config tree plus the serve-only `~/.config/opencode/opencode-serve.json` `OPENCODE_CONFIG` overlay; EnvironmentFile reads `~/.config/opencode/opencode-serve.env` (OPENCODE_SERVER_PASSWORD etc.) — rendered by chezmoi template `private_opencode-serve.env.tmpl`, age-decrypting each secret from its own age file (serve password in `.chezmoitemplates/opencode-serve-password.age`) |
 
 The four `opencode-tunnel-{primary,kali,kalione,oci1}.service` autossh units
-are no longer shipped. `run_fleet-tunnels.sh` (runs on every `chezmoi apply`)
+are no longer shipped. `run_fleet-opencode.sh` (runs on every `chezmoi apply`)
 disables and removes any tunnel unit still deployed on a host (a unit whose
 `disable --now` fails is kept and fails the apply, so the next apply retries),
 daemon-reloads, `enable --now`s `opencode-serve.service`, and fails the apply if
@@ -47,7 +47,7 @@ fleet.toml as a record of the retired tunnel's local port; nothing consumes it.
 ## Operations
 
 ```bash
-# after chezmoi apply on a node (run_fleet-tunnels.sh already ran):
+# after chezmoi apply on a node (run_fleet-opencode.sh already ran):
 systemctl --user restart opencode-serve.service
 
 # validate serve: 401 on /doc = auth required = healthy
