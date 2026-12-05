@@ -1,7 +1,12 @@
+{{- /* Dev-web connector: find our TLD from fleet.tunnel_groups */ -}}
+{{- $tld := "" -}}
+{{- range .fleet.tunnel_groups -}}
+    {{- if eq .name "dev-web" }}{{ $tld = .tld }}{{ end -}}
+{{- end -}}
 tunnel: {{ .fleet.dev_web_tunnel_id }}
 credentials-file: {{ .chezmoi.homeDir }}/.cloudflared/{{ .fleet.dev_web_tunnel_id }}.json
 ingress:
-  - hostname: "*.phillias.us"
+  - hostname: "*.{{ $tld }}"
     service: http://localhost:80
     originRequest:
       noTLSVerify: true

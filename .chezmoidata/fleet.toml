@@ -60,11 +60,26 @@
     # should be updated when a re-registration changes the mesh IP.
     # tunnel_port = the local port of the RETIRED autossh tunnel
     # to this node (no longer consumed; kept as a historical record).
-    # Shared web tunnel IDs — multi-connector tunnels for web traffic.
-    # dev-web: *.phillias.us (connectors on kali + kalione)
-    # prod-web: *.phillias.cc (connectors on primary + oci1)
+    # Tunnel groups — multi-connector web tunnels and per-node SSH/ET tunnels.
+    # Each tunnel_group maps a group name to its TLD, web tunnel UUID, and
+    # connector node keys (must match [fleet.nodes.*] keys).  Per-node tunnels
+    # use the management_domain for SSH/ET ingress hostnames.
     dev_web_tunnel_id = "f69f98c7-4101-4771-8a43-0569693bbd99"
     prod_web_tunnel_id = ""
+
+    [[fleet.tunnel_groups]]
+        name = "dev-web"
+        tld = "phillias.us"
+        web_tunnel_id = "f69f98c7-4101-4771-8a43-0569693bbd99"
+        management_domain = "phillias.org"
+        nodes = ["kali", "kalione"]
+
+    [[fleet.tunnel_groups]]
+        name = "prod-web"
+        tld = "phillias.cc"
+        web_tunnel_id = ""
+        management_domain = "phillias.net"
+        nodes = ["primary", "oci1"]
 
     [fleet.nodes.kali]
         hostname = "CabinInspiron22Kali"
@@ -76,6 +91,7 @@
         ssh_user = "phillias"
         tunnel_port = 14002
         ram_mb = 8192
+        selfhost_dir = "docker/selfhost"
     [fleet.nodes.oci1]
         hostname = "oci1"
         lan_ip = "10.0.0.245"
@@ -86,6 +102,7 @@
         ssh_user = "ubuntu"
         tunnel_port = 14004
         ram_mb = 1024
+        selfhost_dir = "docker/selfhost"
     [fleet.nodes.kalione]
         hostname = "InspironOne"
         lan_ip = "192.168.1.224"
@@ -96,6 +113,7 @@
         ssh_user = "phillias"
         tunnel_port = 14003
         ram_mb = 8192
+        selfhost_dir = "firstmate/projects/selfhost"
     [fleet.nodes.primary]
         hostname = "primary"
         lan_ip = "10.0.0.149"
@@ -106,3 +124,4 @@
         ssh_user = "ubuntu"
         tunnel_port = 14001
         ram_mb = 23000
+        selfhost_dir = "docker/selfhost"

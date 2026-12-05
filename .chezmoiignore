@@ -113,15 +113,26 @@ docker/bench-studio/.env
 
 # ── Cloudflared tunnel configs — host-scoped ──────────────────
 # Per-node system-scope configs: only deploy the one matching this host.
-{{- if ne .chezmoi.hostname "CabinInspiron22Kali" }}
-.cloudflared/kali-config.yml
-{{- end }}
-{{- if ne .chezmoi.hostname "InspironOne" }}
-.cloudflared/kalione-config.yml
-{{- end }}
+{{- $hostname := .chezmoi.hostname -}}
+{{- $myNodeKey := "" -}}
+{{- range $key, $node := .fleet.nodes -}}
+    {{- if eq $node.hostname $hostname }}{{ $myNodeKey = $key }}{{ end -}}
+{{- end -}}
+{{- range $key, $node := .fleet.nodes -}}
+    {{- if ne $key $myNodeKey -}}
+.cloudflared/{{ $key }}-config.yml
+    {{- end -}}
+{{- end -}}
 
-# Dev-web connector: only on dev nodes (kali + kalione)
-{{- if and (ne .chezmoi.hostname "CabinInspiron22Kali") (ne .chezmoi.hostname "InspironOne") }}
+{{- /* Dev-web connector + crossnode: only on nodes in the dev-web tunnel group */ -}}
+{{- $inDevWeb := false -}}
+{{- range .fleet.tunnel_groups -}}
+    {{- if eq .name "dev-web" -}}
+        {{- if has $myNodeKey .nodes }}{{ $inDevWeb = true }}{{ end -}}
+    {{- end -}}
+{{- end -}}
+{{- if not $inDevWeb -}}
 .config/systemd/user/cloudflared-dev-web.service
 .cloudflared/dev-web.yml
-{{- end }}
+.cloudflared/crossnode.yml
+{{- end -}}

@@ -1,31 +1,77 @@
-{{- /* Render the per-node /etc/cloudflared/config.yml and restart the system tunnel. */ -}}
+{{- /* Deploy per-node /etc/cloudflared/config.yml and crossnode.yml, then restart services. */ -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
-NODE_KEY="{{ .chezmoi.hostname }}"
+HOME_DIR="{{ .chezmoi.homeDir }}"
 
-{{- $node := "" }}
-{{- if eq .chezmoi.hostname "CabinInspiron22Kali" }}{{ $node = "kali" }}{{ end }}
-{{- if eq .chezmoi.hostname "InspironOne" }}{{ $node = "kalione" }}{{ end }}
-{{- if eq .chezmoi.hostname "oci1" }}{{ $node = "oci1" }}{{ end }}
-{{- if eq .chezmoi.hostname "primary" }}{{ $node = "primary" }}{{ end }}
+{{- /* Derive fleet node key by matching hostname against fleet.nodes.*.hostname */ -}}
+{{- $hostname := .chezmoi.hostname -}}
+{{- $node := "" -}}
+{{- range $key, $n := .fleet.nodes -}}
+    {{- if eq $n.hostname $hostname }}{{ $node = $key }}{{ end -}}
+{{- end -}}
 
 {{- if $node }}
 
 TUNNEL_ID="{{ index .fleet.nodes $node "tunnel_id" }}"
-CONFIG_SRC="{{ .chezmoi.homeDir }}/.cloudflared/{{ $node }}-config.yml"
+SELFHOST_DIR="{{ index .fleet.nodes $node "selfhost_dir" }}"
+CONFIG_SRC="${HOME_DIR}/.cloudflared/{{ $node }}-config.yml"
 CONFIG_DST="/etc/cloudflared/config.yml"
 
-if [ ! -f "$CONFIG_SRC" ]; then
-    echo "fleet-tunnels: $CONFIG_SRC not found, skipping"
-    exit 0
+if [ -f "$CONFIG_SRC" ]; then
+    if ! diff -q "$CONFIG_SRC" "$CONFIG_DST" >/dev/null 2>&1; then
+        echo "fleet-tunnels: updating $CONFIG_DST"
+        sudo cp "$CONFIG_SRC" "$CONFIG_DST"
+        sudo chmod 644 "$CONFIG_DST"
+        sudo systemctl restart cloudflared || true
+    else
+        echo "fleet-tunnels: $CONFIG_DST up to date"
+    fi
 fi
 
-if ! diff -q "$CONFIG_SRC" "$CONFIG_DST" >/dev/null 2>&1; then
-    echo "fleet-tunnels: updating $CONFIG_DST"
-    sudo cp "$CONFIG_SRC" "$CONFIG_DST"
-    sudo chmod 644 "$CONFIG_DST"
-    sudo systemctl restart cloudflared || true
+{{- /* Deploy crossnode.yml to godoxy config dir if rendered */ -}}
+CROSSNODE_SRC="${HOME_DIR}/.cloudflared/crossnode.yml"
+GODOXY_CONFIG="${HOME_DIR}/${SELFHOST_DIR}/godoxy/config"
+CROSSNODE_DST="${GODOXY_CONFIG}/crossnode.yml"
+
+if [ -f "$CROSSNODE_SRC" ]; then
+    if [ ! -d "$GODOXY_CONFIG" ]; then
+        echo "fleet-tunnels: godoxy config dir not found at $GODOXY_CONFIG, skipping crossnode deploy"
+    else
+        NEED_RESTART=false
+        if [ ! -f "$CROSSNODE_DST" ] || ! diff -q "$CROSSNODE_SRC" "$CROSSNODE_DST" >/dev/null 2>&1; then
+            echo "fleet-tunnels: deploying crossnode.yml to $CROSSNODE_DST"
+            cp "$CROSSNODE_SRC" "$CROSSNODE_DST"
+            NEED_RESTART=true
+        else
+            echo "fleet-tunnels: crossnode.yml up to date"
+        fi
+
+        {{- /* Ensure crossnode.yml is in godoxy providers.include */ -}}
+        CONFIG_YML="${GODOXY_CONFIG}/config.yml"
+        if [ -f "$CONFIG_YML" ] && ! grep -q 'crossnode.yml' "$CONFIG_YML"; then
+            echo "fleet-tunnels: adding crossnode.yml to godoxy providers.include"
+            sed -i '/^  include:/a\    - crossnode.yml' "$CONFIG_YML" 2>/dev/null || {
+                python3 -c "
+import yaml, sys
+with open('$CONFIG_YML') as f:
+    cfg = yaml.safe_load(f)
+inc = cfg.setdefault('providers', {}).setdefault('include', [])
+if 'crossnode.yml' not in inc:
+    inc.append('crossnode.yml')
+with open('$CONFIG_YML', 'w') as f:
+    yaml.dump(cfg, f, default_flow_style=False)
+"
+            }
+            NEED_RESTART=true
+        fi
+
+        if [ "$NEED_RESTART" = true ]; then
+            echo "fleet-tunnels: restarting godoxy to pick up crossnode route"
+            cd "${HOME_DIR}/${SELFHOST_DIR}" && docker compose restart godoxy 2>/dev/null || \
+                docker restart godoxy-proxy 2>/dev/null || true
+        fi
+    fi
 fi
 
 {{- end }}
