@@ -1,12 +1,18 @@
-tunnel: {{ .fleet.nodes.kalione.tunnel_id }}
-credentials-file: /etc/cloudflared/{{ .fleet.nodes.kalione.tunnel_id }}.json
+{{- /* Kalione per-node tunnel: SSH + ET ingress derived from fleet.tunnel_groups */ -}}
+{{- $node := .fleet.nodes.kalione -}}
+{{- $mgmtDomain := "" -}}
+{{- range .fleet.tunnel_groups -}}
+    {{- if has "kalione" .nodes }}{{ $mgmtDomain = .management_domain }}{{ end -}}
+{{- end -}}
+tunnel: {{ $node.tunnel_id }}
+credentials-file: /etc/cloudflared/{{ $node.tunnel_id }}.json
 ingress:
-  - hostname: ssh-kalione.phillias.org
+  - hostname: ssh-kalione.{{ $mgmtDomain }}
     service: ssh://localhost:22
-  - hostname: et-kalione.phillias.org
+  - hostname: et-kalione.{{ $mgmtDomain }}
     service: tcp://127.0.0.1:2022
-  - hostname: ssh.phillias.org
+  - hostname: ssh.{{ $mgmtDomain }}
     service: ssh://localhost:22
-  - hostname: et.phillias.org
+  - hostname: et.{{ $mgmtDomain }}
     service: tcp://127.0.0.1:2022
   - service: http_status:404
