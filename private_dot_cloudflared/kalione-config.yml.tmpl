@@ -1,9 +1,6 @@
-{{- /* Kalione per-node tunnel: SSH + ET ingress derived from fleet.tunnel_groups */ -}}
+{{- /* Kalione per-node tunnel: SSH + ET ingress, domain derived from access_host */ -}}
 {{- $node := .fleet.nodes.kalione -}}
-{{- $mgmtDomain := "" -}}
-{{- range .fleet.tunnel_groups -}}
-    {{- if has "kalione" .nodes }}{{ $mgmtDomain = .management_domain }}{{ end -}}
-{{- end -}}
+{{- $mgmtDomain := regexReplaceAll "^ssh\\." $node.access_host "" -}}
 tunnel: {{ $node.tunnel_id }}
 credentials-file: /etc/cloudflared/{{ $node.tunnel_id }}.json
 ingress:

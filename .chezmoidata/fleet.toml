@@ -65,7 +65,7 @@
     # connector node keys (must match [fleet.nodes.*] keys).  Per-node tunnels
     # use the management_domain for SSH/ET ingress hostnames.
     dev_web_tunnel_id = "f69f98c7-4101-4771-8a43-0569693bbd99"
-    prod_web_tunnel_id = ""
+    prod_web_tunnel_id = "f2ff40ae-65df-434b-865e-77fae704cbba"
 
     [[fleet.tunnel_groups]]
         name = "dev-web"
@@ -77,7 +77,7 @@
     [[fleet.tunnel_groups]]
         name = "prod-web"
         tld = "phillias.cc"
-        web_tunnel_id = ""
+        web_tunnel_id = "f2ff40ae-65df-434b-865e-77fae704cbba"
         management_domain = "phillias.net"
         nodes = ["primary", "oci1"]
 
