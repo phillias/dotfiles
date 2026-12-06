@@ -17,6 +17,9 @@
     # Cloudflare web tunnel UUIDs shared by the tunnel_group entries below
     # and referenced directly by the cloudflared templates
     # (private_dot_cloudflared/dev-web.yml.tmpl and prod-web.yml.tmpl).
+    # Tunnel IDs — must be declared before [[fleet.ports]] / [[fleet.dns_ports]]
+    # arrays, because TOML array-of-tables scopes all subsequent keys to the
+    # last array entry until a new [table] header resets the context.
     dev_web_tunnel_id = "f69f98c7-4101-4771-8a43-0569693bbd99"
     prod_web_tunnel_id = "f2ff40ae-65df-434b-865e-77fae704cbba"
 
