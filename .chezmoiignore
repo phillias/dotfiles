@@ -112,11 +112,15 @@ docker/bench-studio/.env
 .local/share/opencode/auth.json
 
 # ── Cloudflared tunnel configs — host-scoped ──────────────────
-# Per-node system-scope configs: only deploy the one matching this host.
+# Per-node tunnel configs: only deploy the one matching this host.
 {{- $hostname := .chezmoi.hostname -}}
 {{- $myNodeKey := "" -}}
 {{- range $key, $node := .fleet.nodes -}}
     {{- if eq $node.hostname $hostname }}{{ $myNodeKey = $key }}{{ end -}}
+{{- end -}}
+{{- if eq $myNodeKey "" }}
+# Non-fleet hosts: ignore all cloudflared tunnel files
+.config/systemd/user/cloudflared-tunnel.service
 {{- end -}}
 {{- range $key, $node := .fleet.nodes -}}
     {{- if ne $key $myNodeKey -}}

@@ -4,18 +4,12 @@ encryption = "age"
     recipient = "age1p5cu2lhvhjxq2rkzxlgk9ekknr3ang7n5nla5pst94ckm8jmmq9sp66mc5"
 
 [data.fleet]
-{{- $dnsDomain := "phillias.org" }}
-{{- if eq .chezmoi.hostname "primary" }}
-{{-   $dnsDomain = "phillias.cc" }}
-{{- else if eq .chezmoi.hostname "InspironOne" }}
-{{-   $dnsDomain = "phillias.us" }}
-{{- else if eq .chezmoi.hostname "oci1" }}
-{{-   $dnsDomain = "phillias.net" }}
-{{- else }}
-{{-   range $name, $node := .fleet.nodes }}
-{{-     if and (eq $node.hostname .chezmoi.hostname) $node.dns_domain }}
-{{-       $dnsDomain = $node.dns_domain }}
-{{-     end }}
-{{-   end }}
+{{- /* Derive dnsDomain from the matching node's access_host (strip "ssh." prefix).
+     Falls back to fleet.dnsDomain default for non-fleet hosts. */ -}}
+{{- $dnsDomain := .fleet.dnsDomain }}
+{{- range $name, $node := .fleet.nodes -}}
+{{-   if eq $node.hostname .chezmoi.hostname -}}
+{{-     $dnsDomain = regexReplaceAll "^ssh\\." $node.access_host "" -}}
+{{-   end -}}
 {{- end }}
     dnsDomain = "{{ $dnsDomain }}"
