@@ -34,7 +34,6 @@ if [ -f "$CONFIG_SRC" ]; then
     echo "fleet-tunnels: user-scope cloudflared-tunnel restarted"
 fi
 
-{{- /* Deploy crossnode.yml to godoxy config dir if rendered */ -}}
 CROSSNODE_SRC="${HOME_DIR}/.cloudflared/crossnode.yml"
 GODOXY_CONFIG="${HOME_DIR}/${SELFHOST_DIR}/godoxy/config"
 CROSSNODE_DST="${GODOXY_CONFIG}/crossnode.yml"
@@ -52,7 +51,7 @@ if [ -f "$CROSSNODE_SRC" ]; then
             echo "fleet-tunnels: crossnode.yml up to date"
         fi
 
-        {{- /* Ensure crossnode.yml is in godoxy providers.include */ -}}
+
         CONFIG_YML="${GODOXY_CONFIG}/config.yml"
         if [ -f "$CONFIG_YML" ] && ! grep -q 'crossnode.yml' "$CONFIG_YML"; then
             echo "fleet-tunnels: adding crossnode.yml to godoxy providers.include"
