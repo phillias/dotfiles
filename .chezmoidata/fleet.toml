@@ -14,6 +14,9 @@
     # firstmate/data/captain.md.tmpl and lavish-axi server launch.
     dnsDomain = "phillias.org"
 
+    # Cloudflare web tunnel UUIDs shared by the tunnel_group entries below
+    # and referenced directly by the cloudflared templates
+    # (private_dot_cloudflared/dev-web.yml.tmpl and prod-web.yml.tmpl).
     # Tunnel IDs — must be declared before [[fleet.ports]] / [[fleet.dns_ports]]
     # arrays, because TOML array-of-tables scopes all subsequent keys to the
     # last array entry until a new [table] header resets the context.
@@ -67,6 +70,10 @@
     # tunnel_port = the local port of the RETIRED autossh tunnel
     # to this node (no longer consumed; kept as a historical record).
     # Tunnel groups — multi-connector web tunnels and per-node SSH/ET tunnels.
+    # Each tunnel_group maps a group name to its TLD, web tunnel UUID, and
+    # connector node keys (must match [fleet.nodes.*] keys).  Per-node tunnels
+    # use the management_domain for SSH/ET ingress hostnames.
+
     [[fleet.tunnel_groups]]
         name = "dev-web"
         tld = "phillias.us"
