@@ -65,15 +65,18 @@ if $IS_MAC; then
     fi
 fi
 
-# ── 2. cloudflared and chezmoi (mise-managed) ───────────────────
-# Both tools are installed via mise from the committed manifest
-# (dot_config/mise/config.toml). Bootstrap ordering: mise itself
-# (Phase 1) comes first; cloudflared and chezmoi resolve via mise
-# shims after manifest apply. Cleanup runs AFTER mise bootstrap
-# to ensure the replacements are available.
+# ── 2. chezmoi (mise-managed) and cloudflared (system install) ──
+# chezmoi is installed via mise from the committed manifest
+# (dot_config/mise/config.toml); mise itself (Phase 1) comes first and
+# chezmoi resolves via mise shims after manifest apply. cloudflared is
+# NOT mise-managed: it is a global system install (dpkg /usr/bin/cloudflared;
+# see the CAPTAIN POST-INSTALL block at end of script). The legacy
+# _ensure_mise cloudflared pin below is kept for scope only and does not
+# own the install. Cleanup runs AFTER mise bootstrap to ensure the
+# replacements are available.
 
 # ── 3. Bootstrap mise — the one installer for manifest-managed CLIs ──
-# gh, bw (@bitwarden/cli), wrangler, cloudflared, and chezmoi are installed
+# gh, bw (@bitwarden/cli), wrangler, and chezmoi are installed
 # and versioned by mise from the committed manifest (dot_config/mise/config.toml →
 # ~/.config/mise/config.toml via chezmoi apply). mise itself must bootstrap
 # first because the manifest apply depends on it.
@@ -120,10 +123,14 @@ echo "wrangler: $(wrangler --version 2>&1 | head -1)"
 echo "cloudflared: $(cloudflared --version 2>&1 | head -1 || echo 'pending mise install')"
 echo "chezmoi: $(chezmoi --version 2>&1 | head -1 || echo 'pending mise install')"
 
-# Cleanup of pre-mise hand-installed copies — approved for all mise-managed tools
-# (gh, bw, wrangler, cloudflared, chezmoi). Run AFTER mise bootstrap ensures
-# replacements are available. System/OS-owned copies (dpkg/brew system prefixes)
-# are never touched. Handle permission failures gracefully — don't abort setup.
+# Cleanup of pre-mise hand-installed copies in $HOME/bin — approved for the
+# mise-managed tools (gh, bw, wrangler, chezmoi) plus cloudflared, whose
+# obsolete $HOME/bin hand-copy is removed even though cloudflared is now a
+# system install. /usr/local/bin/cloudflared is the sanctioned global alias
+# for the system binary and is deliberately NOT removed here (only
+# /usr/local/bin/chezmoi is). Run AFTER mise bootstrap ensures replacements
+# are available. System/OS-owned copies (dpkg/brew system prefixes) are never
+# touched. Handle permission failures gracefully — don't abort setup.
 for _old in "$HOME/bin/gh" "$HOME/bin/bw" "$HOME/bin/wrangler" \
              "$HOME/bin/cloudflared" "$HOME/bin/chezmoi" \
              "/usr/local/bin/chezmoi"; do
