@@ -124,15 +124,25 @@ docker/bench-studio/.env
     {{- end -}}
 {{- end -}}
 
-{{- /* Dev-web connector + crossnode: only on nodes in the dev-web tunnel group */ -}}
+{{- /* Web tunnel connectors: scoped per tunnel group */ -}}
 {{- $inDevWeb := false -}}
+{{- $inProdWeb := false -}}
+{{- $inAnyMultiConnector := false -}}
 {{- range .fleet.tunnel_groups -}}
-    {{- if eq .name "dev-web" -}}
-        {{- if has $myNodeKey .nodes }}{{ $inDevWeb = true }}{{ end -}}
+    {{- if has $myNodeKey .nodes -}}
+        {{- if eq .name "dev-web" }}{{ $inDevWeb = true }}{{ end -}}
+        {{- if eq .name "prod-web" }}{{ $inProdWeb = true }}{{ end -}}
+        {{- if ge (len .nodes) 2 }}{{ $inAnyMultiConnector = true }}{{ end -}}
     {{- end -}}
 {{- end -}}
 {{- if not $inDevWeb -}}
 .config/systemd/user/cloudflared-dev-web.service
 .cloudflared/dev-web.yml
+{{- end -}}
+{{- if not $inProdWeb -}}
+.config/systemd/user/cloudflared-prod-web.service
+.cloudflared/prod-web.yml
+{{- end -}}
+{{- if not $inAnyMultiConnector -}}
 .cloudflared/crossnode.yml
 {{- end -}}

@@ -1,0 +1,13 @@
+{{- /* Prod-web connector: find our TLD from fleet.tunnel_groups */ -}}
+{{- $tld := "" -}}
+{{- range .fleet.tunnel_groups -}}
+    {{- if eq .name "prod-web" }}{{ $tld = .tld }}{{ end -}}
+{{- end -}}
+tunnel: {{ .fleet.prod_web_tunnel_id }}
+credentials-file: {{ .chezmoi.homeDir }}/.cloudflared/{{ .fleet.prod_web_tunnel_id }}.json
+ingress:
+  - hostname: "*.{{ $tld }}"
+    service: http://localhost:80
+    originRequest:
+      noTLSVerify: true
+  - service: http_status:404
