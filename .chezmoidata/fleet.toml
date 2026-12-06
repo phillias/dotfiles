@@ -14,6 +14,12 @@
     # firstmate/data/captain.md.tmpl and lavish-axi server launch.
     dnsDomain = "phillias.org"
 
+    # Tunnel IDs — must be declared before [[fleet.ports]] / [[fleet.dns_ports]]
+    # arrays, because TOML array-of-tables scopes all subsequent keys to the
+    # last array entry until a new [table] header resets the context.
+    dev_web_tunnel_id = "f69f98c7-4101-4771-8a43-0569693bbd99"
+    prod_web_tunnel_id = "f2ff40ae-65df-434b-865e-77fae704cbba"
+
     # Fleet-wide firewall ports managed by run_onchange_fleet-firewall.sh.tmpl.
     # rate_limit = true applies the iptables `recent` pattern (3 new conns /
     # 60s per source IP); false is a plain ACCEPT.
@@ -61,12 +67,6 @@
     # tunnel_port = the local port of the RETIRED autossh tunnel
     # to this node (no longer consumed; kept as a historical record).
     # Tunnel groups — multi-connector web tunnels and per-node SSH/ET tunnels.
-    # Each tunnel_group maps a group name to its TLD, web tunnel UUID, and
-    # connector node keys (must match [fleet.nodes.*] keys).  Per-node tunnels
-    # use the management_domain for SSH/ET ingress hostnames.
-    dev_web_tunnel_id = "f69f98c7-4101-4771-8a43-0569693bbd99"
-    prod_web_tunnel_id = "f2ff40ae-65df-434b-865e-77fae704cbba"
-
     [[fleet.tunnel_groups]]
         name = "dev-web"
         tld = "phillias.us"
