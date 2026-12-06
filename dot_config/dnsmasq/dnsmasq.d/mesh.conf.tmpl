@@ -3,9 +3,8 @@
 #
 # The mesh-hosts file provides hostname→IP mappings,
 # kept current by the mesh-ddns systemd timer. dnsmasq binds only to
-# loopback plus this node's LAN IP (never 0.0.0.0) to avoid port 53
-# conflicts with systemd-resolved and warp-svc. The LAN IP is reachable
-# from other WARP devices via Cloudflare Tunnel private routes.
+# loopback plus this node's mesh IP and LAN IP (never 0.0.0.0) to avoid
+# port 53 conflicts with systemd-resolved and warp-svc.
 # mesh-ddns rewrites the listen-address line at runtime to add the mesh IP too.
 
 # Serve .mesh domain from the mesh-hosts file
