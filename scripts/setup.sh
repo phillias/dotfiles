@@ -126,7 +126,7 @@ echo "chezmoi: $(chezmoi --version 2>&1 | head -1 || echo 'pending mise install'
 # are never touched. Handle permission failures gracefully — don't abort setup.
 for _old in "$HOME/bin/gh" "$HOME/bin/bw" "$HOME/bin/wrangler" \
              "$HOME/bin/cloudflared" "$HOME/bin/chezmoi" \
-             "/usr/local/bin/cloudflared" "/usr/local/bin/chezmoi"; do
+             "/usr/local/bin/chezmoi"; do
     if [ -f "$_old" ]; then
         if rm -f "$_old" 2>/dev/null; then
             echo "==> removed old hand-installed $(basename "$_old") (mise-managed now)"
@@ -883,5 +883,17 @@ if [ -n "$MISSING_LOGINS" ]; then
 else
     echo "  All installed harnesses authenticated."
 fi
+echo ""
+echo "=== CAPTAIN POST-INSTALL: cloudflared is a GLOBAL SYSTEM INSTALL ==="
+echo "cloudflared is deliberately NOT managed by mise or dotfiles."
+echo "Install it system-wide from Cloudflare's official apt repo"
+echo "(https://pkg.cloudflare.com/ - the standard 'cloudflared' .deb install),"
+echo "or confirm the dpkg-owned /usr/bin/cloudflared already present."
+echo "The user-scope tunnel units expect \$HOME/.local/bin/cloudflared;"
+echo "after the system install, create the sanctioned symlink:"
+echo "  ln -s /usr/local/bin/cloudflared ~/.local/bin/cloudflared"
+echo "/usr/local/bin/cloudflared is the sanctioned global alias for the system binary; keep it."
+echo "dotfiles never upgrades or replaces this binary; upgrades ride the system package manager."
+echo "Mise no longer installs cloudflared (intent; the legacy pin line above is kept for scope)."
 echo ""
 echo "=== Done ==="
