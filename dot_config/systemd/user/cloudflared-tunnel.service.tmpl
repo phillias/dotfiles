@@ -1,0 +1,20 @@
+{{- /* Per-node SSH/ET tunnel: config-file mode (user-scope, replaces system cloudflared) */ -}}
+{{- $hostname := .chezmoi.hostname -}}
+{{- $nodeKey := "" -}}
+{{- range $key, $n := .fleet.nodes -}}
+    {{- if eq $n.hostname $hostname }}{{ $nodeKey = $key }}{{ end -}}
+{{- end -}}
+{{- if $nodeKey }}
+[Unit]
+Description=Cloudflared per-node tunnel ({{ $nodeKey }} SSH/ET)
+After=network.target
+
+[Service]
+Type=notify
+ExecStart={{ .chezmoi.homeDir }}/.local/bin/cloudflared tunnel --config {{ .chezmoi.homeDir }}/.cloudflared/{{ $nodeKey }}-config.yml run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+{{- end }}

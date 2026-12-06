@@ -1,4 +1,4 @@
-{{- /* Deploy per-node /etc/cloudflared/config.yml and crossnode.yml, then restart services. */ -}}
+{{- /* Deploy per-node tunnel (user-scope) and crossnode.yml, then restart services. */ -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -13,20 +13,25 @@ HOME_DIR="{{ .chezmoi.homeDir }}"
 
 {{- if $node }}
 
-TUNNEL_ID="{{ index .fleet.nodes $node "tunnel_id" }}"
 SELFHOST_DIR="{{ index .fleet.nodes $node "selfhost_dir" }}"
-CONFIG_SRC="${HOME_DIR}/.cloudflared/{{ $node }}-config.yml"
-CONFIG_DST="/etc/cloudflared/config.yml"
 
+# One-time migration: stop and disable system-scope cloudflared, remove /etc/cloudflared/config.yml
+SYSTEM_CF_CONFIG="/etc/cloudflared/config.yml"
+if sudo -n systemctl is-active cloudflared >/dev/null 2>&1 || [ -f "$SYSTEM_CF_CONFIG" ]; then
+    echo "fleet-tunnels: migrating from system-scope cloudflared to user-scope"
+    sudo systemctl stop cloudflared 2>/dev/null || true
+    sudo systemctl disable cloudflared 2>/dev/null || true
+    sudo rm -f "$SYSTEM_CF_CONFIG"
+    echo "fleet-tunnels: system-scope cloudflared decommissioned"
+fi
+
+# Restart user-scope per-node tunnel service
+CONFIG_SRC="${HOME_DIR}/.cloudflared/{{ $node }}-config.yml"
 if [ -f "$CONFIG_SRC" ]; then
-    if ! diff -q "$CONFIG_SRC" "$CONFIG_DST" >/dev/null 2>&1; then
-        echo "fleet-tunnels: updating $CONFIG_DST"
-        sudo cp "$CONFIG_SRC" "$CONFIG_DST"
-        sudo chmod 644 "$CONFIG_DST"
-        sudo systemctl restart cloudflared || true
-    else
-        echo "fleet-tunnels: $CONFIG_DST up to date"
-    fi
+    systemctl --user daemon-reload
+    systemctl --user enable cloudflared-tunnel.service 2>/dev/null || true
+    systemctl --user restart cloudflared-tunnel.service
+    echo "fleet-tunnels: user-scope cloudflared-tunnel restarted"
 fi
 
 {{- /* Deploy crossnode.yml to godoxy config dir if rendered */ -}}
