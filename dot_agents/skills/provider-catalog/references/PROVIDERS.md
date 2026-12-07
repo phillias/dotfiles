@@ -332,6 +332,14 @@ Chronos (6), Cisco TSM (1), Granite FlowState (2), Granite PatchTST (2), Granite
 
 **Reliability quirk:** gemini-2.5-flash intermittently wraps its structured JSON in markdown code fences (```json …```), which pi's output parser rejects → step-level parse failures, nondeterministic (retries usually pass). Treat as a tax when it drives structured-output steps.
 
+**Google AI Pro subscription lane (2026-12-07, captain on annual plan, 5 TB tier):**
+- **Gemini CLI (Google login): 1,500 model requests/day**, reset daily (vs 1,000 Gemini Code Assist individual, vs 250 API-key free tier). This makes the `gemini` harness (crewmate/scout-verified in firstmate) a zero-marginal-cost worker lane billed to the subscription.
+- **AI Studio web:** expanded daily quotas with daily reset; Gemini 4 Neon model access.
+- **$10/month Google Cloud credits** claimable inside AI Studio (12-month grant, primary subscriber account only) — applying them to a **paid Gemini API key** removes the 20/day free-tier wall below (Tier 1 usage-tier limits, per-project). Until claimed, the API-key lane stays light-fallback-only.
+- **Google Antigravity:** AI Pro grants expanded rate limits + Gemini 4 Neon in the native agy lane (no config change needed; agy rides the captain's signed-in account).
+- **Not included:** subscription quota for agent products (e.g. Antigravity Preview agent features) — those require a paid API key drawing from the claimed credits.
+- BYOK lane live re-verified 2026-12-07: `GET /google-ai-studio/v1beta/models` via CF GW → 200, 50 models enumerated incl. `gemini-3.6-flash`, `gemini-3.8-flash`, `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`. `gemini-4-neon` context window unprobed — do not wire into chains until probed.
+
 **Long-term free 1M-context candidates (ranked):**
 1. **`opencode/gemini-3-flash`** via the opencode (zen Console) provider — 1M context, standing free tier (not a promo window), and Console free-tier limits are per-model, so it has its own window separate from big-pickle.
 2. **Google AI Studio free** (native key, above) — 20/day wall.
@@ -564,6 +572,20 @@ Route contents will churn — this catalog records *purpose*, not lane lists:
   `agy models` verifies. Never add opencode-go nodes (session-gated).
   Worker chain position: middle layer of
   `opencode-go → CfAiGw/dynamic/antigravity → vmc/antigravity`
+
+- **Gemini CLI worker lane (2026-12-07, captain AI Pro annual):** the
+  `gemini` harness authenticates by Google login and rides the
+  subscription directly — 1,500 model requests/user/day, daily reset,
+  models auto-selected across the Gemini family. Zero marginal cost, no
+  gateway route needed. Recommended default low/medium-effort
+  crewmate/scout lane for well-understood explicit work; keep `agy` for
+  agentic-development work that needs its harness features (its AI Pro
+  grant adds expanded limits + Neon to the native lane; the
+  `opencode-go → dynamic/antigravity → vmc/antigravity` chain remains its
+  fallback when native limits hit). Not a no-mistakes gate agent (no
+  verified project-context neutralization knob — same boundary as
+  grok/opencode/antigravity); Gemini reaches the gate only as
+  google-ai-studio rungs inside pi's fallback chains.
   (opencode-go rides the harness directly, never a route node).
 - `pr-reviewer` — no-mistakes review second-set-of-eyes ladder; the review agent uses the codex harness directly with model `gpt-6-astra` at high effort (see `dot_no-mistakes/config.yaml`). The `pr-reviewer` route on the opencode gateway is still defined but is not used by no-mistakes review.
 - Harness family routes (2026-09-19 build, captain directive — house models

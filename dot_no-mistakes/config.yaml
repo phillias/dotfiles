@@ -126,10 +126,17 @@ agent_config:
 # 98% quota remaining). Fixer moved to pi fallback/gate (same chain as all
 # other stages). Codex freed for firstmate worker dispatch. Claude's
 # --setting-sources user knob satisfies the neutralization boundary.
+# (2026-12-07) claude CLI OAuth expired and could not be refreshed ("Failed
+# to authenticate: OAuth session expired and could not be refreshed" killed
+# the first oci1 run of fm/selfhost-location-oci1 at the review step). The
+# documented codex-outage swap pattern applies: reviewer rides pi
+# fallback/review (head CfAiGw/anthropic/claude-sonnet-5 — an API route, no
+# CLI OAuth involved). Revert to claude sonnet only after an interactive
+# `claude` re-login.
 review_agents:
   reviewer:
-    agent: claude
-    model: sonnet
+    agent: pi
+    model: fallback/review
   fixer:
     agent: pi
     model: fallback/gate
