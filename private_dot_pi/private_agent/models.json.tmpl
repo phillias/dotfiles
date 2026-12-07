@@ -319,6 +319,23 @@
         }
       ]
     },
+    "google-ai-studio": {
+      "baseUrl": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/google-ai-studio/v1beta",
+      "api": "google-generative-ai",
+      "apiKey": "$CF_AI_GATEWAY_TOKEN",
+      "headers": {
+        "cf-aig-gateway-id": "opencode",
+        "cf-aig-metadata": "{\"harness\":\"pi\",\"host\":\"{{ .chezmoi.hostname }}\",\"agent\":\"primary\"}"
+      },
+      "models": [
+        {
+          "id": "gemini-3.6-flash",
+          "name": "Gemini 3.6 Flash (AI Studio BYOK via CF GW native path; AI Pro lane)",
+          "contextWindow": 1048576,
+          "maxTokens": 65536
+        }
+      ]
+    },
     "cerebras": {
       "baseUrl": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/cerebras/v1",
       "api": "openai-completions",
