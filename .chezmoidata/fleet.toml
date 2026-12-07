@@ -109,7 +109,7 @@
         ssh_user = "ubuntu"
         tunnel_port = 14004
         ram_mb = 1024
-        selfhost_dir = "docker/selfhost"
+        selfhost_dir = "firstmate/projects/selfhost"
     [fleet.nodes.kalione]
         hostname = "InspironOne"
         lan_ip = "192.168.1.224"
