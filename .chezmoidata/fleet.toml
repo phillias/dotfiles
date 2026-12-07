@@ -98,7 +98,7 @@
         ssh_user = "phillias"
         tunnel_port = 14002
         ram_mb = 8192
-        selfhost_dir = "docker/selfhost"
+        selfhost_dir = "firstmate/projects/selfhost"
     [fleet.nodes.oci1]
         hostname = "oci1"
         lan_ip = "10.0.0.245"
@@ -131,4 +131,4 @@
         ssh_user = "ubuntu"
         tunnel_port = 14001
         ram_mb = 23000
-        selfhost_dir = "docker/selfhost"
+        selfhost_dir = "firstmate/projects/selfhost"
