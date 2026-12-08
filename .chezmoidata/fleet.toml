@@ -69,6 +69,8 @@
     # should be updated when a re-registration changes the mesh IP.
     # tunnel_port = the local port of the RETIRED autossh tunnel
     # to this node (no longer consumed; kept as a historical record).
+    # role = the durable placement marker: dev-edge, prod-edge, or
+    # prod-anchor. setup.sh prompts for and stamps this on new registrations.
     # Tunnel groups — multi-connector web tunnels and per-node SSH/ET tunnels.
     # Each tunnel_group maps a group name to its TLD, web tunnel UUID, and
     # connector node keys (must match [fleet.nodes.*] keys).  Per-node tunnels
@@ -90,6 +92,7 @@
 
     [fleet.nodes.kali]
         hostname = "CabinInspiron22Kali"
+        role = "dev-edge"
         lan_ip = "192.168.1.173"
         mesh_ip = "100.96.0.7"
         tunnel_id = "c0118086-2b95-4766-990d-5b44ecf5e05a"
@@ -101,6 +104,7 @@
         selfhost_dir = "firstmate/projects/selfhost"
     [fleet.nodes.oci1]
         hostname = "oci1"
+        role = "prod-edge"
         lan_ip = "10.0.0.245"
         mesh_ip = "100.96.0.8"
         tunnel_id = "d5142bb1-74f1-414c-b57a-da7cd03d9515"
@@ -112,6 +116,7 @@
         selfhost_dir = "firstmate/projects/selfhost"
     [fleet.nodes.kalione]
         hostname = "InspironOne"
+        role = "dev-edge"
         lan_ip = "192.168.1.224"
         mesh_ip = "100.96.0.3"
         tunnel_id = "dd2af799-7400-4155-9002-9ef61e1c0cff"
@@ -123,6 +128,7 @@
         selfhost_dir = "firstmate/projects/selfhost"
     [fleet.nodes.primary]
         hostname = "primary"
+        role = "prod-anchor"
         lan_ip = "10.0.0.149"
         mesh_ip = "100.96.0.5"
         tunnel_id = "d8787ea7-f3db-4b14-b9da-20a8e244809a"
