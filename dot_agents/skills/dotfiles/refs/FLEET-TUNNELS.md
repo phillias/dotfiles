@@ -68,9 +68,8 @@ node (pull + chezmoi apply + restart serve).
 ## Adding a node
 
 1. Run `scripts/setup.sh` on the new node. Its fleet-registration PR
-   (Phase 6b) adds the `fleet.toml` node entry WITH mesh fields
-   (`ssh_alias`, `access_host`, `ssh_user`, `mesh_ip`) and the per-host
-   restic password.
+   (Phase 6b) adds the `fleet.toml` node entry (`hostname`, `dns_domain`,
+   `role`) and the per-host restic password.
 2. Merge the PR. Every EXISTING node picks up the new node's alias
    (data-driven `fleet-*` block in `dot_ssh/private_config.tmpl`) and its
    `<node>.mesh` entry on next sync+apply.
