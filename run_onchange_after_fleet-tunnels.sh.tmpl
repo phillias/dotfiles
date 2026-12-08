@@ -1,4 +1,4 @@
-{{- /* Deploy per-node tunnel (user-scope) and crossnode.yml, then restart services. */ -}}
+{{- /* Deploy per-node tunnel (user-scope), then restart its service. */ -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -13,8 +13,6 @@ HOME_DIR="{{ .chezmoi.homeDir }}"
 
 {{- if $node }}
 
-SELFHOST_DIR="{{ index .fleet.nodes $node "selfhost_dir" }}"
-
 # One-time migration: stop and disable system-scope cloudflared, remove /etc/cloudflared/config.yml
 SYSTEM_CF_CONFIG="/etc/cloudflared/config.yml"
 if sudo -n systemctl is-active cloudflared >/dev/null 2>&1 || [ -f "$SYSTEM_CF_CONFIG" ]; then
@@ -28,54 +26,20 @@ fi
 # Restart user-scope per-node tunnel service
 CONFIG_SRC="${HOME_DIR}/.cloudflared/{{ $node }}-config.yml"
 if [ -f "$CONFIG_SRC" ]; then
+    if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        XDG_RUNTIME_DIR="/run/user/$(id -u)"
+        export XDG_RUNTIME_DIR
+        DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
+        export DBUS_SESSION_BUS_ADDRESS
+    fi
+    if [ ! -d "$XDG_RUNTIME_DIR" ] || [ ! -S "$XDG_RUNTIME_DIR/bus" ]; then
+        echo "fleet-tunnels: user systemd bus unavailable; skipping user-scope restart"
+        exit 0
+    fi
     systemctl --user daemon-reload
     systemctl --user enable cloudflared-tunnel.service 2>/dev/null || true
     systemctl --user restart cloudflared-tunnel.service
     echo "fleet-tunnels: user-scope cloudflared-tunnel restarted"
-fi
-
-CROSSNODE_SRC="${HOME_DIR}/.cloudflared/crossnode.yml"
-GODOXY_CONFIG="${HOME_DIR}/${SELFHOST_DIR}/godoxy/config"
-CROSSNODE_DST="${GODOXY_CONFIG}/crossnode.yml"
-
-if [ -f "$CROSSNODE_SRC" ]; then
-    if [ ! -d "$GODOXY_CONFIG" ]; then
-        echo "fleet-tunnels: godoxy config dir not found at $GODOXY_CONFIG, skipping crossnode deploy"
-    else
-        NEED_RESTART=false
-        if [ ! -f "$CROSSNODE_DST" ] || ! diff -q "$CROSSNODE_SRC" "$CROSSNODE_DST" >/dev/null 2>&1; then
-            echo "fleet-tunnels: deploying crossnode.yml to $CROSSNODE_DST"
-            cp "$CROSSNODE_SRC" "$CROSSNODE_DST"
-            NEED_RESTART=true
-        else
-            echo "fleet-tunnels: crossnode.yml up to date"
-        fi
-
-
-        CONFIG_YML="${GODOXY_CONFIG}/config.yml"
-        if [ -f "$CONFIG_YML" ] && ! grep -q 'crossnode.yml' "$CONFIG_YML"; then
-            echo "fleet-tunnels: adding crossnode.yml to godoxy providers.include"
-            sed -i '/^  include:/a\    - crossnode.yml' "$CONFIG_YML" 2>/dev/null || {
-                python3 -c "
-import yaml, sys
-with open('$CONFIG_YML') as f:
-    cfg = yaml.safe_load(f)
-inc = cfg.setdefault('providers', {}).setdefault('include', [])
-if 'crossnode.yml' not in inc:
-    inc.append('crossnode.yml')
-with open('$CONFIG_YML', 'w') as f:
-    yaml.dump(cfg, f, default_flow_style=False)
-"
-            }
-            NEED_RESTART=true
-        fi
-
-        if [ "$NEED_RESTART" = true ]; then
-            echo "fleet-tunnels: restarting godoxy to pick up crossnode route"
-            cd "${HOME_DIR}/${SELFHOST_DIR}" && docker compose restart godoxy 2>/dev/null || \
-                docker restart godoxy-proxy 2>/dev/null || true
-        fi
-    fi
 fi
 
 {{- end }}

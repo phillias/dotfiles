@@ -61,6 +61,9 @@
 # pinned in global mise config.toml); remove so the shim resolves on PATH.
 .local/bin/treehouse
 
+# Retired cross-node staging copy; cross-node config is now owned by selfhost setup.sh.
+.cloudflared/crossnode.yml
+
 # Retired: selfhost runbook migrated to phillias/selfhost repo (.agents/skills/selfhost/linkwarden.md) — phillias/dotfiles PR (selfhost skill removal)
 .agents/skills/selfhost
 
@@ -139,4 +142,3 @@ firstmate/.opencode/package.json
 firstmate/.opencode/package-lock.json
 firstmate/.opencode/bin/
 firstmate/.opencode/opencode.json
-
