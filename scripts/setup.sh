@@ -470,10 +470,40 @@ else
         exit 1
     fi
 
+    # ── Fleet role (derive a hint, then ask for confirmation) ─────
+    ROLE_HINT=""
+    case "$HN" in
+        primary) ROLE_HINT="prod-anchor" ;;
+        kali|kalione) ROLE_HINT="dev-edge" ;;
+    esac
+    if [ -z "$ROLE_HINT" ]; then
+        case "$DNS_DOMAIN" in
+            *.us) ROLE_HINT="dev-edge" ;;
+            *.cc|*.net) ROLE_HINT="prod-edge" ;;
+        esac
+    fi
+    if [ -n "$ROLE_HINT" ]; then
+        read -rp "Fleet role [${ROLE_HINT}] (dev-edge/prod-edge/prod-anchor): " NODE_ROLE </dev/tty
+        NODE_ROLE="${NODE_ROLE:-$ROLE_HINT}"
+    else
+        read -rp "Fleet role (dev-edge/prod-edge/prod-anchor): " NODE_ROLE </dev/tty
+    fi
+    NODE_ROLE="$(printf '%s' "$NODE_ROLE" | tr '[:upper:]' '[:lower:]' | tr ' _' '--')"
+    case "$NODE_ROLE" in
+        dev|dev-edge) NODE_ROLE="dev-edge" ;;
+        prod|prod-edge) NODE_ROLE="prod-edge" ;;
+        prod-anchor) ;;
+        *)
+            echo "ERROR: role must be dev-edge, prod-edge, or prod-anchor." >&2
+            exit 1
+            ;;
+    esac
+
     # ── Branch + fleet.toml entry ─────────────────────────────────
     BR_REG="fm/fleet-register-$HN"
     git -C "$CHEZMOI_DIR" checkout -B "$BR_REG" master
-    printf '\n[fleet.nodes.%s]\nhostname = "%s"\ndns_domain = "%s"\n' "$HN" "$HN" "$DNS_DOMAIN" >> "$FLEET_TOML"
+    printf '\n[fleet.nodes.%s]\nhostname = "%s"\ndns_domain = "%s"\nrole = "%s"\n' \
+        "$HN" "$HN" "$DNS_DOMAIN" "$NODE_ROLE" >> "$FLEET_TOML"
 
     # ── Per-host restic password (age-encrypted, armored) ─────────
     RECIPIENT=$(grep -oE 'recipient = "[^"]+"' "$CHEZMOI_DIR/.chezmoi.toml.tmpl" | head -1 | sed 's/.*"\(.*\)"/\1/')
@@ -516,7 +546,7 @@ else
     if [ -z "$PR_URL" ]; then
         PR_URL=$(_gh pr create --repo phillias/dotfiles --base master --head "$BR_REG" \
             --title "feat(fleet): register $HN in fleet registry" \
-            --body "Auto-registration from setup.sh on host $HN. Adds the fleet.toml node entry (hostname + dns_domain) and the per-host restic password file. Merging lets setup continue on the host." 2>&1) \
+            --body "Auto-registration from setup.sh on host $HN. Adds the fleet.toml node entry (hostname + dns_domain + role=$NODE_ROLE) and the per-host restic password file. Merging lets setup continue on the host." 2>&1) \
             || { echo "ERROR: PR creation failed: $PR_URL" >&2; exit 1; }
     fi
     echo "==> Registration PR: $PR_URL"
