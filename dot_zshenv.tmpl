@@ -21,6 +21,15 @@ export FLEET_DNS_DOMAIN="{{ .fleet.dnsDomain }}"
 export FLEET_NODE="{{ $node }}"
 export FM_HOME="$HOME/firstmate"
 
+# Away-mode supervisor target (phillias/dotfiles#742): plain export lines
+# recorded by ~/.local/bin/fm-supervisor-pane-ensure.sh naming the herdr pane
+# that runs this node's opencode attach. Absent on nodes without an opencode
+# serve, so firstmate's own discovery applies there.
+_fm_supervisor_env="${XDG_STATE_HOME:-$HOME/.local/state}/fm-supervisor/target.env"
+# shellcheck source=/dev/null
+[ -r "$_fm_supervisor_env" ] && . "$_fm_supervisor_env"
+unset _fm_supervisor_env
+
 # Load keys from the default profile (~/.agents/keys/default symlink).
 # This makes all provider keys available to non-interactive shells.
 if [ -r "$HOME/.agents/keys/load-keys.sh" ]; then
