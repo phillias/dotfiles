@@ -64,9 +64,11 @@ curl -s --user "$USER:$PASS" "http://<node>.mesh:4096/api/session/<id>/message"
 
 An assistant message with `"finish":"error"` carrying
 `Provider request failed with HTTP 401 {code:2009 Unauthorized, name:AiGatewayError}`
-means the headless serve session authenticated with a **stale gateway token** in that node's
-`~/.local/share/opencode/auth.json` (providers `opencode` / `opencode-go`) while interactive
-sessions use a fresh token. Fix: refresh the gateway credential on the affected node
-(interactive `opencode` login on that host, or replace the stale `auth.json` entry with the
-fresh token), then re-send. Empty replies on every node except `local` usually mean every
-remote node needs the refresh.
+means the long-lived serve is sending a **literal `{env:...}` pattern string as its gateway credential**. `opencode serve` reads `~/.config/opencode/opencode.json` only at startup; the
+chezmoi sync cron then re-renders the provider `apiKey` fields back to their unresolved
+`{env:CF_AI_GATEWAY_TOKEN}` pattern form, while the running serve keeps the stale render.
+`auth.json` is not the operative credential here (the vault-harvested
+`CF_AI_GATEWAY_TOKEN` folded in at boot is). Fix: re-run
+`opencode-serve-config-resolve.sh`, then `systemctl --user restart opencode-serve.service`.
+The unit's `ExecStartPre` harvest+resolve fold covers every boot, and a live serve is
+immune to later cron re-renders. No `auth.json` copy or interactive re-login is needed.
