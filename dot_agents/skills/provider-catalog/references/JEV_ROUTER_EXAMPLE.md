@@ -86,7 +86,7 @@ Example crew-dispatch profile using TypeSafe Jev for fast task classification.
 
 ## Usage in Firstmate
 
-Save to `config/crew-dispatch.json` (local, gitignored).
+Save to `config/crew-dispatch.json`.
 
 When dispatch receives a task:
 1. Jev evaluates all questions in single call (~100ms)
