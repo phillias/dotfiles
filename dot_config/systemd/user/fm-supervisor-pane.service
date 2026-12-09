@@ -1,0 +1,10 @@
+[Unit]
+Description=Ensure the herdr supervisor pane running this node's opencode attach (phillias/dotfiles#742)
+After=opencode-serve.service
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Exits 0 without a pane or record on nodes with no active opencode serve or
+# no running herdr session; it never starts a herdr server.
+ExecStart=%h/.local/bin/fm-supervisor-pane-ensure.sh ensure

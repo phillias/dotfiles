@@ -1,0 +1,21 @@
+#!/bin/bash
+# fm-supervisor-pane: enable the boot + periodic ensure of the herdr pane that
+# runs this node's opencode attach (phillias/dotfiles#742). The ensure itself
+# skips cleanly on nodes without an active opencode serve or a running herdr
+# session, so the timer is enabled fleet-wide.
+# Fingerprint (units): {{ output "bash" "-c" (printf "cat '%s'/dot_config/systemd/user/fm-supervisor-pane.service '%s'/dot_config/systemd/user/fm-supervisor-pane.timer 2>/dev/null | sha256sum | cut -d' ' -f1" .chezmoi.sourceDir .chezmoi.sourceDir) }}
+# Availability-first: a failed enable is reported and the script exits 0 so
+# chezmoi apply always succeeds.
+set -uo pipefail
+
+if [[ "$(uname -s)" != "Linux" ]] || ! command -v systemctl >/dev/null 2>&1; then
+    exit 0
+fi
+if [[ ! -f "$HOME/.config/systemd/user/fm-supervisor-pane.timer" ]]; then
+    exit 0
+fi
+systemctl --user daemon-reload || true
+if ! systemctl --user enable --now fm-supervisor-pane.timer; then
+    echo "[fm-supervisor-pane] WARN: enabling fm-supervisor-pane.timer failed" >&2
+fi
+exit 0

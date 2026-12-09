@@ -6,7 +6,7 @@ The OpenCode config and the firstmate distro rely on a set of host tools. All pa
 
 | Tool | Role | Location |
 |---|---|---|
-| opencode | the runtime itself; the `oc` shell function attaches to the local serve endpoint using credentials scoped to that command, then falls back to a plain `opencode` run | system |
+| opencode | the runtime itself; the `oc` shell function with no args is a viewer of this node's herdr supervisor pane (the one `opencode attach` running the local serve), and falls through to a direct attach — the local serve endpoint with credentials scoped to that command, then a plain `opencode` run — when the node can't host a pane or args are passed | system |
 | chezmoi | dotfiles source-of-truth (`~/.local/share/chezmoi`); configs are chezmoi-tracked, machine diffs via `.tmpl` | system |
 | gh | GitHub (issues/PRs/checks/releases); `gh-axi` skill wraps it; identity router at `~/.local/bin/gh` (shipped via chezmoi) wraps the mise-managed gh | mise-managed (`mise` shim → `~/.local/share/mise/installs/gh/*`) |
 | bw | Bitwarden CLI (`@bitwarden/cli`); `bws-axi` skill wraps BWS | mise-managed (`npm:@bitwarden/cli`) |

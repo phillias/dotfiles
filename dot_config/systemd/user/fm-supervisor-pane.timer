@@ -1,0 +1,10 @@
+[Unit]
+Description=Ensure the herdr supervisor pane at boot and every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=fm-supervisor-pane.service
+
+[Install]
+WantedBy=timers.target
