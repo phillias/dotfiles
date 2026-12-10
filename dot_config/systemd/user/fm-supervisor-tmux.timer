@@ -1,0 +1,10 @@
+[Unit]
+Description=Ensure the tmux supervisor session at boot and every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=fm-supervisor-tmux.service
+
+[Install]
+WantedBy=timers.target
