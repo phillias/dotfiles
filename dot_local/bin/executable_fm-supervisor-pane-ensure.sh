@@ -125,7 +125,7 @@ write_record() {
 # client started by attach-exec. The pane PID is used instead of capture-pane,
 # so ANSI styling or a stale screen cannot make a healthy target look dead.
 pane_runs_attach() {
-  pane_pid=$(tmux display-message -p -t "$1" '#{pane_pid}' 2>/dev/null) || return 1
+  pane_pid=$(tmux display-message -p -t "$session:$1" '#{pane_pid}' 2>/dev/null) || return 1
   [ -n "$pane_pid" ] || return 1
   args=$(ps -o args= -p "$pane_pid" 2>/dev/null) || return 1
   case $args in
@@ -135,7 +135,7 @@ pane_runs_attach() {
 }
 
 find_attach_pane() {
-  for pane in $(tmux list-panes -t "$session" -F '#{pane_id}' 2>/dev/null); do
+  for pane in $(tmux list-panes -s -t "$session" -F '#{pane_id}' 2>/dev/null); do
     if pane_runs_attach "$pane" "$1"; then
       printf '%s' "$pane"
       return 0
@@ -147,15 +147,17 @@ find_attach_pane() {
 create_session() {
   cwd=${FM_HOME:-$HOME/firstmate}
   [ -d "$cwd" ] || cwd=$HOME
-  command tmux new-session -d -s "$session" -n supervisor -c "$cwd" \
-    "exec $(sh_quote "$(self_path)") attach-exec $(sh_quote "$1")" || {
+  command tmux new-session -d -P -F '#{pane_id}' -s "$session" -n supervisor -c "$cwd" \
+    "exec $(sh_quote "$(self_path)") attach-exec $(sh_quote "$1")" >"$env_file.pane.$$" || {
       log "tmux session '$session' could not be created"
+      rm -f "$env_file.pane.$$"
       return 1
     }
+  pane=$(cat "$env_file.pane.$$")
+  rm -f "$env_file.pane.$$"
   i=0
   while [ "$i" -lt 20 ]; do
-    pane=$(find_attach_pane "$1") || pane=
-    if [ -n "$pane" ]; then
+    if pane_runs_attach "$pane" "$1"; then
       printf '%s' "$pane"
       return 0
     fi
@@ -163,7 +165,26 @@ create_session() {
     i=$((i + 1))
   done
   log "tmux session '$session' never ran opencode attach $1"
-  tmux kill-session -t "$session" >/dev/null 2>&1 || true
+  tmux kill-pane -t "$session:$pane" >/dev/null 2>&1 || true
+  return 1
+}
+
+create_attach_pane() {
+  cwd=${FM_HOME:-$HOME/firstmate}
+  [ -d "$cwd" ] || cwd=$HOME
+  pane=$(command tmux new-window -d -P -F '#{pane_id}' -t "$session:" -n supervisor -c "$cwd" \
+    "exec $(sh_quote "$(self_path)") attach-exec $(sh_quote "$1")") || return 1
+  i=0
+  while [ "$i" -lt 20 ]; do
+    if pane_runs_attach "$pane" "$1"; then
+      printf '%s' "$pane"
+      return 0
+    fi
+    sleep 1
+    i=$((i + 1))
+  done
+  log "tmux session '$session' never ran opencode attach $1"
+  tmux kill-pane -t "$session:$pane" >/dev/null 2>&1 || true
   return 1
 }
 
@@ -187,16 +208,15 @@ ensure_session() {
   if [ -z "$pane" ] && tmux_session_running; then
     pane=$(find_attach_pane "$url") || pane=
   fi
-  if [ -z "$pane" ] && tmux_session_running; then
-    # This is our reserved session, but its attach has exited. Recreate it;
-    # live attaches are always preserved by the checks above.
-    tmux kill-session -t "$session" >/dev/null 2>&1 || rc=1
-  fi
   if [ "$rc" -eq 0 ] && [ -z "$pane" ]; then
-    pane=$(create_session "$url") || rc=1
+    if tmux_session_running; then
+      pane=$(create_attach_pane "$url") || rc=1
+    else
+      pane=$(create_session "$url") || rc=1
+    fi
   fi
   if [ "$rc" -eq 0 ]; then
-    location=$(tmux display-message -p -t "$pane" '#{window_index}.#{pane_index}' 2>/dev/null)
+    location=$(tmux display-message -p -t "$session:$pane" '#{window_index}.#{pane_index}' 2>/dev/null)
     [ -n "$location" ] || rc=1
     target=$session:$location
     [ "$rc" -eq 0 ] && write_record "$target" || rc=1
@@ -221,6 +241,7 @@ cmd_ensure() {
 cmd_view() {
   url=$(preflight) || exit "$view_fallback"
   target=$(ensure_session "$url") || exit "$view_fallback"
+  tmux select-window -t "$target" || exit "$view_fallback"
   if [ -n "${TMUX:-}" ]; then
     exec tmux switch-client -t "$session"
   fi
