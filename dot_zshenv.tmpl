@@ -8,6 +8,9 @@
 # still be on PATH in non-interactive shells too: .zshrc only runs
 # `mise activate` for interactive zsh, so headless callers (scripts, daemons,
 # cron, zsh -lc) never see tools like pi/node without this.
+# Node is declared in mise config with a TS-capable pin, so the mise shim
+# resolves it while preserving directory-scoped pins. The installs/<tool>/latest/bin
+# path is reserved for env-var and script direct references, not general PATH lookup.
 export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 
 export FLEET_DNS_DOMAIN="{{ .fleet.dnsDomain }}"
@@ -19,7 +22,10 @@ export FLEET_DNS_DOMAIN="{{ .fleet.dnsDomain }}"
 {{- end -}}
 {{- end -}}
 export FLEET_NODE="{{ $node }}"
-export FM_HOME="$HOME/firstmate"
+# Preserve an inherited FM_HOME: supervision labs and tests export their own
+# home, but every Claude/zsh child re-sourced this file and stomped it back to
+# the real firstmate home, so isolated runs resolved state in the wrong place.
+export FM_HOME="${FM_HOME:-$HOME/firstmate}"
 
 # Load keys from the default profile (~/.agents/keys/default symlink).
 # This makes all provider keys available to non-interactive shells.

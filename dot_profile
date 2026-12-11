@@ -9,7 +9,10 @@
 # for ssh logins, install and configure the libpam-umask package.
 #umask 022
 
-export FM_HOME="$HOME/firstmate"
+# Preserve an inherited FM_HOME: supervision labs and tests export their own
+# home, but login shells re-source this file and must not stomp it back to the
+# real firstmate home.
+export FM_HOME="${FM_HOME:-$HOME/firstmate}"
 
 # Load keys from the default profile (~/.agents/keys/default symlink).
 # This makes all provider keys available to login shells and SSH sessions.
