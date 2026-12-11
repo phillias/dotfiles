@@ -716,7 +716,7 @@ else
 fi
 
 # ── 15e. Enable opencode units applied by Phase 7 ────────────────
-# The autossh tunnel units are retired; run_fleet-tunnels.sh removes any
+# The autossh tunnel units are retired; run_fleet-opencode.sh removes any
 # still deployed on every chezmoi apply.
 if ! $IS_MAC && command -v systemctl &>/dev/null; then
     systemctl --user daemon-reload 2>/dev/null || true
