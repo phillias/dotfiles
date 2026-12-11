@@ -8,14 +8,10 @@
 # still be on PATH in non-interactive shells too: .zshrc only runs
 # `mise activate` for interactive zsh, so headless callers (scripts, daemons,
 # cron, zsh -lc) never see tools like pi/node without this.
-# Shims are the FINAL fallback in the chain (captain's standing rule): local
-# customizations and host-specific installs win first, so deviations from
-# fleet-pinned tools surface instead of being silently shadowed by mise.
-# The TS-capable node install precedes the shims: node is deliberately not
-# declared in mise config, so the shim falls through to Debian's node, whose
-# build lacks the TS type-stripper that fm-branch-dispatch.mjs needs to
-# import the .pi TS lib.
-export PATH="$HOME/.local/bin:$HOME/.local/share/mise/installs/node/latest/bin:$PATH:$HOME/.local/share/mise/shims"
+# Node is declared in mise config with a TS-capable pin, so the mise shim
+# resolves it while preserving directory-scoped pins. The installs/<tool>/latest/bin
+# path is reserved for env-var and script direct references, not general PATH lookup.
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 
 export FLEET_DNS_DOMAIN="{{ .fleet.dnsDomain }}"
 {{ $hn := .chezmoi.hostname -}}
