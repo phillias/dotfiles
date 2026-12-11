@@ -1,9 +1,13 @@
 # mise global tool manifest — declarative pins for npm-global CLI fleet.
 # System-owned runtimes (node, python, ruby, java) deliberately NOT declared:
 # the OS owns them; mise manages the packages below via its declared backends.
-# Sole runtime exception: rust (core backend, pinned below) — herdr plugins
-# build from source on install and a fresh machine cannot be assumed to have
-# cargo.
+# Runtime exceptions: rust (core backend, pinned below) — herdr plugins build
+# from source on install and a fresh machine cannot be assumed to have cargo;
+# and node (pinned below, 2026-12-11) — Debian's node build lacks the TS
+# type-stripper (amaro) that .pi extensions and firstmate's
+# bin/fm-branch-dispatch.mjs need to import .pi/extensions/lib/*.ts, and with
+# mise shims as the final PATH fallback the Debian binary would otherwise win.
+# Verify with: node --version && node -e 'console.log(process.features.typescript)'
 # Reconcile with: chezmoi apply (triggers run_onchange_mise-sync) or `mise install`.
 # Drift check: mise install --dry-run-code (exit 1 = declared-but-missing).
 
@@ -16,6 +20,15 @@ not_found_system_fallback = true  # shims fall back to system PATH binaries when
 npm.shell_out = true
 
 [tools]
+# node — TS-capable runtime pin (2026-12-11). Debian's system node 24.18.0 is
+# built without amaro (process.features.typescript = false), so firstmate's
+# thin wrapper bin/fm-branch-dispatch.mjs cannot import the .pi TS lib that
+# owns branch wake-eligibility rules and every away-wake /afk hand-off dies
+# with ERR_UNKNOWN_FILE_EXTENSION. Pinning here makes the node shim resolve a
+# TS-capable build; the installs/node/latest/bin PATH entry ahead of the
+# system PATH (shims are the final fallback) keeps bare `node` off Debian's
+# TS-less binary. Equality pin like the other runtimes.
+node = "24.20.0"
 # age — chezmoi's encryption backend: dot_agents/private_keys/**/*.age sources
 # (active + private_retired/) decrypt through the age shim. 1.2.1 was already
 # installed but UNPINNED,

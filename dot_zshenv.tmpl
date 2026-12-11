@@ -8,7 +8,14 @@
 # still be on PATH in non-interactive shells too: .zshrc only runs
 # `mise activate` for interactive zsh, so headless callers (scripts, daemons,
 # cron, zsh -lc) never see tools like pi/node without this.
-export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
+# Shims are the FINAL fallback in the chain (captain's standing rule): local
+# customizations and host-specific installs win first, so deviations from
+# fleet-pinned tools surface instead of being silently shadowed by mise.
+# The TS-capable node install precedes the shims: node is deliberately not
+# declared in mise config, so the shim falls through to Debian's node, whose
+# build lacks the TS type-stripper that fm-branch-dispatch.mjs needs to
+# import the .pi TS lib.
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/installs/node/latest/bin:$PATH:$HOME/.local/share/mise/shims"
 
 export FLEET_DNS_DOMAIN="{{ .fleet.dnsDomain }}"
 {{ $hn := .chezmoi.hostname -}}
@@ -19,7 +26,10 @@ export FLEET_DNS_DOMAIN="{{ .fleet.dnsDomain }}"
 {{- end -}}
 {{- end -}}
 export FLEET_NODE="{{ $node }}"
-export FM_HOME="$HOME/firstmate"
+# Preserve an inherited FM_HOME: supervision labs and tests export their own
+# home, but every Claude/zsh child re-sourced this file and stomped it back to
+# the real firstmate home, so isolated runs resolved state in the wrong place.
+export FM_HOME="${FM_HOME:-$HOME/firstmate}"
 
 # Load keys from the default profile (~/.agents/keys/default symlink).
 # This makes all provider keys available to non-interactive shells.
