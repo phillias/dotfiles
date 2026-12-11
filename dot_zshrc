@@ -266,23 +266,11 @@ fi
 # opencode
 export PATH=$HOME/.npm-global/bin:$PATH
 export PATH=$HOME/.opencode/bin:$PATH
-# oc: with no arguments, a viewer of this node's supervisor session
-# (phillias/dotfiles#742): fm-supervisor-pane-ensure.sh view ensures the tmux
-# session running the node's one `opencode attach`, then attaches to or
-# switches to it - never a second attach. It exits 3 before attaching when
-# the node has no active/reachable opencode serve or no tmux; that case, and
-# any arguments, fall through to the direct attach below.
-# Direct attach: the chezmoi-rendered basic-auth env file; fall back to a
-# plain opencode run.
+# oc: attach to the local opencode serve using the chezmoi-rendered
+# basic-auth env file; fall back to a plain opencode run.
 # Credentials are exported as env vars, never passed as CLI flags:
 # -u/-p land in argv, which is world-readable via ps/procps.
 oc() {
-  local ensure="$HOME/.local/bin/fm-supervisor-pane-ensure.sh" rc
-  if (( $# == 0 )) && [[ -x "$ensure" ]]; then
-    "$ensure" view
-    rc=$?
-    (( rc == 3 )) || return $rc
-  fi
   local env_file="$HOME/.config/opencode/opencode-serve.env"
   local url="http://127.0.0.1:${OPENCODE_SERVE_PORT:-4096}"
   if [[ -r "$env_file" ]] \
