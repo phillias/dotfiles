@@ -332,7 +332,7 @@ Post-re-registration steps (because the mesh IP changed):
 4. Run `mesh-ddns` on the node to publish the new IP to KV
 5. SSH config (`.mesh` hostnames) picks up the new IP automatically via
    dnsmasq; no SSH config edit needed
-6. Verify from a peer: `getent hosts <hostname>.mesh` and `fleet-chat list-nodes`
+6. Verify from a peer: `getent hosts <node>.mesh` and `fleet-chat list-nodes`
 
 ### Drift detection
 
