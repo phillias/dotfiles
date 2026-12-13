@@ -148,6 +148,7 @@ EOF
     if ! command -v codex >/dev/null 2>&1; then
       echo "WARNING: codex not found on PATH; skipping fm-hooks plugin cache enrollment (retry on next apply)" >&2
     elif ! (
+      export MISE_YES=1
       if ! codex plugin marketplace list --json 2>/dev/null | jq -e --arg n personal '[.. | objects | .name? // empty] | index($n)' >/dev/null; then
         codex plugin marketplace add ~
       fi

@@ -38,10 +38,11 @@ any deployed opencode unit is still disabled. autossh is no longer a node prereq
 
 ## SSH aliases
 
-The `fleet-*` SSH aliases are DATA-DRIVEN: `dot_ssh/private_config.tmpl` renders one
+The `fleet-*` and `<node-key>.mesh` SSH aliases are DATA-DRIVEN: `dot_ssh/private_config.tmpl` renders one
 Host block per `.fleet.nodes` entry in `.chezmoidata/fleet.toml`
-(`ssh_alias`, `access_host`, `ssh_user`), so registering a node in fleet.toml
-gives every fleet node its alias on next apply. `tunnel_port` is kept in
+(`ssh_alias`, `access_host`, `ssh_user`), matching both `fleet-*` and
+`<node-key>.mesh` hostnames, so registering a node in fleet.toml
+gives every fleet node its alias and direct `.mesh` SSH route on next apply. `tunnel_port` is kept in
 fleet.toml as a record of the retired tunnel's local port; nothing consumes it.
 
 ## Operations
