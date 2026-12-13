@@ -5,6 +5,8 @@
 set -euo pipefail
 export MISE_YES=1
 
+export MISE_YES=1
+
 repo=$(git rev-parse --show-toplevel)
 
 fail=0
