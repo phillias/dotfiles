@@ -6,6 +6,7 @@
 
 set -e
 umask 077
+export MISE_YES=1
 
 HOME="{{ .chezmoi.homeDir }}"
 echo "Seeding harness trust for $HOME (non-clobbering)"
