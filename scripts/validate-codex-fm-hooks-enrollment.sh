@@ -3,6 +3,7 @@
 # run_after_seed-harness-trust.sh.tmpl. Exercised fully in an isolated
 # throwaway HOME with the real codex CLI; the live HOME is never touched.
 set -euo pipefail
+export MISE_YES=1
 
 repo=$(git rev-parse --show-toplevel)
 

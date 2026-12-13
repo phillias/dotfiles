@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Bounded no-mistakes Test contract for the dotfiles repo.
 set -euo pipefail
+export MISE_YES=1
 
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
