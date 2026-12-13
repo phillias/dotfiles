@@ -95,7 +95,7 @@ Host ssh.phillias.cc
 {{- range $name, $node := .fleet.nodes }}
 Host {{ $node.ssh_alias }}
   # mesh_ip seed: {{ $node.mesh_ip }}
-  HostName {{ $node.hostname | lower }}.mesh
+  HostName {{ $name | lower }}.mesh
   User {{ $node.ssh_user }}
   IdentityFile ~/.ssh/chezmoi-deploy-key
   IdentitiesOnly yes
