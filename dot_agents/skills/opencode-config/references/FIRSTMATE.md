@@ -16,7 +16,6 @@ Firstmate is the captain-facing agent distro standardized on this OpenCode desig
 - **Supervision** — one live supervision cycle whenever work is under way; wake handling is drain-first; guards are harness-aware backstops.
 - **Recovery** — `stuck-crewmate-recovery` for stale/looping/unresponsive workers; secondmate recovery is per-secondmate only.
 - **Self-update** — `/updatefirstmate` performs guarded fast-forward updates of firstmate + registered secondmate homes; never touches `projects/`.
-- **Relay** — public-mention integration (FMX_*); opt-in via `.env` pairing token; public replies are durable state, never conversation memory.
 - **Knowledge routing** — `/stow` sweeps session knowledge to its durable owner (captain.md, learnings.md, project AGENTS.md, skills).
 
 ## Delivery modes & no-mistakes

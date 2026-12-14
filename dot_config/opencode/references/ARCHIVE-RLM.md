@@ -20,7 +20,7 @@ Recursive Language Models paper (arXiv:2512.24601).
 ## 2. Decision chain
 
 1. Captain asked whether RLM could be adapted to opencode+firstmate in an AXI
-   method (and separately: explain the Relay/X integration, see AGENTS.md §14).
+   method.
 2. Verdict: adaptable only at the "giant single blob" content-analysis seam, not
    as a replacement for opencode's loop or firstmate's orchestration. RLM cannot
    run natively in opencode's Node/Bun plugin runtime (it is CPython-specific:
