@@ -113,10 +113,10 @@ agent_config:
   # the native ~/.config/muse/settings.json pin). No verified native grok
   # model string exists in the catalog (grok rides Vercel router/grok by
   # default), so no grok entry is added rather than guessing.
-  gemini:
-    model: gemini-4-neon
-  muse:
-    model: muse-spark-1.3
+  # (2026-12-14 repair) 'gemini'/'muse' are not valid no-mistakes agent
+  # names on v1.84.0 (valid: antigravity, claude, codex, copilot, grok,
+  # opencode, pi, rovodev, cursor, devin, acp:<target>); their model pins
+  # moved to agent_args_override for the antigravity adapter below.
   pi:
     # Historical pi setting (2026-09-21; rung names refreshed 2026-09-28):
     # ride pi's fallback/gate
@@ -166,8 +166,9 @@ review_agents:
     agent: claude
     model: sonnet
   fixer:
-    agent: gemini
-    model: gemini-4-neon
+    agent: antigravity
+    # (2026-12-14 repair) agent 'gemini' invalid on v1.84.0; antigravity is
+    # the Gemini CLI adapter. Model rides agent_args_override (below).
 
 # (2026-11-03, captain) Reviewer relaxed: after codex reset 2026-11-04T23:01Z the
 # reviewer returns to codex gpt-6-astra at effort MEDIUM (effort is the burn
@@ -377,6 +378,12 @@ log_level: info
 # hallucinations. Appending text does not pin a model, so it does not touch
 # the agent_config/review_agents model separation noted 2026-09-14 above.
 agent_args_override:
+  # (2026-12-14 repair) antigravity (Gemini CLI adapter) fixer model pin;
+  # gemini CLI's own --list-models does not list neon yet - report as a
+  # finding rather than hacking around it if rejected at push time.
+  antigravity:
+    - "--model"
+    - "gemini-4-neon"
   # (2026-10-19) Select native ChatGPT auth explicitly and keep interactive
   # user profiles/hooks out of pipeline invocations. Auth still comes from
   # CODEX_HOME; both exec and exec resume support --ignore-user-config.
