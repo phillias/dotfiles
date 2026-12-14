@@ -94,7 +94,7 @@
         hostname = "CabinInspiron22Kali"
         role = "dev-edge"
         lan_ip = "192.168.1.173"
-        mesh_ip = "100.96.0.7"
+        mesh_ip = "100.96.0.10"
         tunnel_id = "c0118086-2b95-4766-990d-5b44ecf5e05a"
         ssh_alias = "fleet-kali"
         access_host = "ssh.phillias.us"

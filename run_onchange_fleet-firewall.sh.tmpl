@@ -5,8 +5,10 @@
 # scripts/install-et-no-sslh*.sh; service setup stays in
 # scripts/install-fleet-networking.sh.
 #
-# Loopback (127.0.0.0/8), Docker bridge (172.16.0.0/12), and WARP mesh
-# (100.64.0.0/10) dials are accepted first so they never enter a recent list.
+# Loopback (127.0.0.0/8), Docker bridge (172.16.0.0/12), WARP mesh
+# (100.64.0.0/10), and this node's own LAN subnet dials are accepted first
+# so they never enter a recent list (warp-routing dials originate from the
+# node's LAN IP).
 # Then, per port:
 #   rate_limit = true   --set, --update DROP past 3 new conns / 60s per
 #                       source IP (recent list et-rl-<port>), then ACCEPT
@@ -26,6 +28,15 @@ set -euo pipefail
 {{- range $dnsportsConfig }}
 {{- $dnsports = append $dnsports (toString .number) }}
 {{- end }}
+{{- /* This node's own LAN /24, derived from its fleet.toml lan_ip by matching
+     hostname the way the tunnel/mesh templates do. Empty on non-fleet
+     hosts, so no LAN rule is emitted there. */ -}}
+{{- $lanIP := "" -}}
+{{- range $key, $n := .fleet.nodes -}}
+{{- if eq $n.hostname $.chezmoi.hostname }}{{ $lanIP = $n.lan_ip }}{{ end -}}
+{{- end -}}
+{{- $lanSubnet := "" -}}
+{{- if and $lanIP (ne $lanIP "UNKNOWN") }}{{ $lanSubnet = regexReplaceAll "\\.\\d+$" $lanIP ".0/24" }}{{ end -}}
 
 RATE_HITS=3
 RATE_SECONDS=60
@@ -58,7 +69,14 @@ done
 add_rule 1 -p tcp -m multiport --dports "{{ join "," $dports }}" -s 127.0.0.0/8 -j ACCEPT
 add_rule 2 -p tcp -m multiport --dports "{{ join "," $dports }}" -s 172.16.0.0/12 -j ACCEPT
 add_rule 3 -p tcp -m multiport --dports "{{ join "," $dports }}" -s 100.64.0.0/10 -j ACCEPT
+{{- if $lanSubnet }}
+
+# This node's own LAN subnet (warp-routing dials originate from the LAN IP)
+add_rule 4 -p tcp -m multiport --dports "{{ join "," $dports }}" -s {{ $lanSubnet }} -j ACCEPT
+pos=5
+{{- else }}
 pos=4
+{{- end }}
 {{- range $dnsportsConfig }}
 
 # Port {{ .number }}/{{ .protocol }} ({{ .name }}) local exemptions
