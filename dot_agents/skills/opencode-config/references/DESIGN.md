@@ -218,7 +218,7 @@ opencode-go can never be a gateway route node (it requires the `x-opencode-sessi
 - **No-mistakes** (`config.yaml`): agent is set to `codex` with `agent_config.codex.model: gpt-5.6-luna` for generic steps, while `review_agents.reviewer.model: gpt-6-astra` and `review_agents.fixer.model: gpt-5.6-luna` use direct models, so automated validation uses the codex harness.
 
 **Manual profile switching (no automatic failover — tool limitation):**
-- **Codex**: native OpenAI default (`model = "gpt-5.6-luna"`, no `model_provider`) via ChatGPT sign-in; the `vercel-aig` provider definition stays in `config.toml.tmpl` and the Vercel profile (`model_provider = "vercel-aig"`, `model = "router/codex"`) lives in the separate `vercel.config.toml.tmpl` (Codex 0.153.4+ deprecated `[profiles.*]` in config.toml). Switch to it with `codex --profile vercel`. No ordered retry/failover configuration.
+- **Codex**: native OpenAI default (`model = "gpt-5.6-luna"`, no `model_provider`) via ChatGPT sign-in; the `vercel-aig` provider definition stays in the machine-local `~/.codex/config.toml` (no longer chezmoi-managed) and the Vercel profile (`model_provider = "vercel-aig"`, `model = "router/codex"`) lives in the separate `vercel.config.toml.tmpl` (Codex 0.153.4+ deprecated `[profiles.*]` in config.toml). Switch to it with `codex --profile vercel`. No ordered retry/failover configuration.
 - **Kimi Code**: `vercel-aig` provider and `tui-via-vercel` model registered. Single `default_model` / `-m` selection only; no ordered fallback chain. Switch manually or via `-m tui-via-vercel`.
 - **opencode-go**: Cannot ride Vercel (no opencode.ai provider). Stays CF-only.
 

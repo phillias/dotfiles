@@ -46,19 +46,21 @@ CONFIG
 
 cd "$repo"
 
-# Fresh-machine state under isolation: template-owned config.toml, .agents
-# marketplace plugin, and the rendered seed script. No seed script has run.
+# Fresh-machine state under isolation: machine-local config.toml (unmanaged by
+# chezmoi since the template was removed), .agents marketplace plugin, and the
+# rendered seed script. No seed script has run.
 build_fixture() {
   local home="$1"
   mkdir -p "$home/.codex" "$home/.agents/plugins"
   cp -r dot_agents/plugins/* "$home/.agents/plugins/"
-  HOME="$home" chezmoi \
-    --source "$repo" \
-    --destination "$home" \
-    --config "$tmp_root/chezmoi.toml" \
-    --persistent-state "$tmp_root/state.boltdb" \
-    --no-tty \
-    execute-template --file private_dot_codex/config.toml.tmpl >"$home/.codex/config.toml"
+  cat >"$home/.codex/config.toml" <<EOF
+[marketplaces.personal]
+source_type = "local"
+source = "$home"
+
+[plugins."fm-hooks@personal"]
+enabled = true
+EOF
   chmod 700 "$home/.codex" "$home/.agents/plugins"
   chmod 600 "$home/.codex/config.toml"
 }

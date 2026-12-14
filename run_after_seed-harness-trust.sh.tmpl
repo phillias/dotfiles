@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Non-clobbering seed for harness trust stores (idempotent; adds entries without overwriting runtime state or clobbering appends by the harness).
-# Runs after every chezmoi apply so entries survive an authoritative re-render of a templated harness config (e.g. Codex's config.toml.tmpl).
+# Runs after every chezmoi apply so entries survive runtime writes and any re-render of a templated harness config (Codex's config.toml is machine-local and unmanaged, not templated).
 # Matches firstmate decision for Claude (.claude.json), Pi (trust.json), Grok (trusted_folders.toml), and Codex (config.toml).
 # Uses {{ .chezmoi.homeDir }}; only verified syntax from tool stores.
 
@@ -97,9 +97,9 @@ EOF
   done
 ) 200<>"$GROK_LOCK"
 
-# Codex: real store is ~/.codex/config.toml, which private_dot_codex/config.toml.tmpl
-# renders authoritatively on every apply; [projects.*] entries are appended here, after
-# that render, instead of living in the template, so they survive it. Dedicated lock path.
+# Codex: real store is ~/.codex/config.toml, which is machine-local and unmanaged
+# (no chezmoi template); [projects.*] entries are appended here only when absent,
+# so runtime grants survive every apply. Dedicated lock path.
 CODEX_CONFIG="$HOME/.codex/config.toml"
 CODEX_LOCK="$CODEX_CONFIG.chezmoi-seed.lock"
 if [ -f "$CODEX_CONFIG" ]; then
