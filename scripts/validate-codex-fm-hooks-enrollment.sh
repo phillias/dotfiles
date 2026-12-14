@@ -46,23 +46,14 @@ CONFIG
 
 cd "$repo"
 
-# Fresh-machine state under isolation: machine-local config.toml (unmanaged by
-# chezmoi since the template was removed), .agents marketplace plugin, and the
+# Fresh-machine state under isolation: unmanaged config.toml (absent on fresh
+# machine prior to seed script execution), .agents marketplace plugin, and the
 # rendered seed script. No seed script has run.
 build_fixture() {
   local home="$1"
-  mkdir -p "$home/.codex" "$home/.agents/plugins"
+  mkdir -p "$home/.agents/plugins"
   cp -r dot_agents/plugins/* "$home/.agents/plugins/"
-  cat >"$home/.codex/config.toml" <<EOF
-[marketplaces.personal]
-source_type = "local"
-source = "$home"
-
-[plugins."fm-hooks@personal"]
-enabled = true
-EOF
-  chmod 700 "$home/.codex" "$home/.agents/plugins"
-  chmod 600 "$home/.codex/config.toml"
+  chmod 700 "$home/.agents/plugins"
 }
 
 render_seed() {
@@ -132,6 +123,17 @@ verify_state() {
 # populate the runtime cache on their own; enrollment is load-bearing.
 neg_home="$tmp_root/negative"
 build_fixture "$neg_home"
+mkdir -p "$neg_home/.codex"
+cat >"$neg_home/.codex/config.toml" <<EOF
+[marketplaces.personal]
+source_type = "local"
+source = "$neg_home"
+
+[plugins."fm-hooks@personal"]
+enabled = true
+EOF
+chmod 700 "$neg_home/.codex"
+chmod 600 "$neg_home/.codex/config.toml"
 if single=$(ls "$neg_home"/.codex/plugins/cache/personal/fm-hooks/*/"plugin.json" 2>/dev/null); then
   echo "FAIL: config-only fixture already carries cache artifacts ($single)"
   fail=1

@@ -102,9 +102,12 @@ EOF
 # so runtime grants survive every apply. Dedicated lock path.
 CODEX_CONFIG="$HOME/.codex/config.toml"
 CODEX_LOCK="$CODEX_CONFIG.chezmoi-seed.lock"
-if [ -f "$CODEX_CONFIG" ]; then
-  (
-    flock -w 10 200 || { echo "could not lock $CODEX_CONFIG" >&2; exit 1; }
+mkdir -p "$(dirname "$CODEX_CONFIG")"
+if [ ! -f "$CODEX_CONFIG" ]; then
+  touch "$CODEX_CONFIG"
+fi
+(
+  flock -w 10 200 || { echo "could not lock $CODEX_CONFIG" >&2; exit 1; }
     for p in "${TRUST_PATHS[@]}"; do
       escaped=$(echo "$p" | sed 's/[]\/$*.^|[]/\\&/g')
       if ! grep -q "\[projects\.\"${escaped}\"\]" "$CODEX_CONFIG" 2>/dev/null; then
@@ -163,7 +166,6 @@ EOF
   ) 200>"$CODEX_LOCK"
   rm -f "$CODEX_LOCK"
   echo "Codex trust seeded in $CODEX_CONFIG"
-fi
 
 # Kimi: real store is ~/.kimi-code/workspace-trust/wd_<slug>_<12hexhash> (JSON {"root": "<path>", "trustedAt": <ms>}).
 # Hash = first 12 hex of sha256(path); slug = lower basename, runs of [^a-z0-9._-] -> -, dashes trimmed, 40 chars max. Verified against kimi-code 2.1.1 dist.
@@ -187,4 +189,4 @@ done
 echo "Kimi trust seeded in $KIMI_DIR"
 
 echo "Harness trust seeding complete (idempotent; survives runtime writes and chezmoi apply)."
-chmod 600 "$CLAUDE_JSON" "$PI_TRUST_JSON" "$GROK_TOML" "$KIMI_DIR"/* 2>/dev/null || true
+chmod 600 "$CLAUDE_JSON" "$PI_TRUST_JSON" "$GROK_TOML" "$CODEX_CONFIG" "$KIMI_DIR"/* 2>/dev/null || true
