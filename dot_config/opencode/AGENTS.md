@@ -216,7 +216,6 @@ Per the harness doctrine (a skill exists only once its trigger line appears here
 - `prowlarr-db-recovery` — load when Prowlarr shows SQLite database corruption or deserialization errors.
 - `quota-axi` — load when checking local provider quota windows (Claude, Codex, Cursor, Copilot, Grok, Kimi) before spending quota.
 - `redis-axi` — load when Redis work through redis-axi TOON workflows (inspect, query, export, import, maintain).
-- `relay-triage` — load when classifying public Relay/X-mode mentions (type, spam probability, auto-reply safety).
 - `sandbox-migrate-to-next` — load when migrating a stable Cloudflare Sandbox app to the SDK 1.0 preview.
 - `sandbox-next` — load when building or maintaining Cloudflare Sandbox apps on the @next SDK 1.0 preview.
 - `sandbox-stable` — load when building or maintaining Cloudflare Sandbox apps on the stable package.

@@ -83,8 +83,11 @@ cross-provider hops already handle whole-gateway outages (CF → Vercel).
   NOT select the agents for test, document, lint, or CI repair.
 - Test steps ride the global `agent` on `agent_config.codex.model` — the
   model is set to `gpt-5.6-luna` (direct model, not a chain).
-- Reviewer rides `review_agents.reviewer` with model `gpt-6-astra` (direct model);
-  fixer rides `review_agents.fixer` with model `gpt-5.6-luna` (direct model).
+- Reviewer rides `review_agents.reviewer` on the `claude` harness with model
+  `sonnet` (the claude CLI alias, direct model); fixer rides
+  `review_agents.fixer.agent: antigravity` with model `gemini-4-neon` pinned
+  via `agent_args_override.antigravity` (the `gemini` agent name is invalid
+  on no-mistakes v1.84.0; `antigravity` is the Gemini CLI adapter).
 - Generic steps (document, lint, rebase-repair, PR drafting) ride the global
   agent with the generic `agent_timeout` (model `gpt-5.6-luna`).
 
