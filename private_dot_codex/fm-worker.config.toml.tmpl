@@ -3,8 +3,6 @@
 # the base ~/.codex/config.toml, which is intentionally NOT chezmoi-managed
 # (it holds locally accumulated trust declarations).
 # Default route is native OpenAI → gpt-5.6-luna via ChatGPT sign-in.
-# [profiles.cf] is an explicit fallback profile (CF AI Gateway dynamic/codex
-# route; CF handles failover internally).
 # No trust, approval, or hook declarations live here by design.
 model = "gpt-5.6-luna"
 
@@ -21,7 +19,7 @@ env_key = "AI_GATEWAY_API_KEY"
 
 [model_providers.cf-aig]
 name = "CF AI Gateway"
-base_url = "https://gateway.ai.cloudflare.com/v1/a7fa198ddb359a187c671064fe6b36e/opencode/compat"
+base_url = "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/compat"
 env_key = "CF_AI_GATEWAY_TOKEN"
 
 http_headers = { "cf-aig-gateway-id" = "opencode", "cf-aig-metadata" = "{\"harness\":\"codex\",\"host\":\"{{ .chezmoi.hostname }}\",\"agent\":\"primary\"}" }
@@ -31,7 +29,3 @@ name = "OpenRouter direct (harness-gated models)"
 base_url = "https://openrouter.ai/api/v1"
 env_key = "OPENROUTER_API_KEY"
 wire_api = "responses"
-
-[profiles.cf]
-model_provider = "cf-aig"
-model = "dynamic/codex"
