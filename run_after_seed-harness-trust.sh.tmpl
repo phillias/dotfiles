@@ -99,11 +99,11 @@ EOF
 
 # Codex: real store is ~/.codex/config.toml, which is intentionally NOT
 # chezmoi-managed (it holds locally accumulated trust declarations; worker
-# settings ride the fm-worker profile). [projects.*] trust entries plus the
-# marketplace/plugin registration are appended here non-clobbering, so both
-# apply-seeded and runtime-written grants survive. The file is created
-# (mode 0600) when absent — a fresh machine has none until codex writes one.
-# Dedicated lock path.
+# settings ride the fm-worker profile). [projects.*] trust entries,
+# [features] hooks = true, and the marketplace/plugin registration are
+# seeded here non-clobbering, so both apply-seeded and runtime-written
+# state survive. The file is created (mode 0600) when absent — a fresh
+# machine has none until codex writes one. Dedicated lock path.
 CODEX_CONFIG="$HOME/.codex/config.toml"
 CODEX_LOCK="$CODEX_CONFIG.chezmoi-seed.lock"
 mkdir -p "$(dirname "$CODEX_CONFIG")"
@@ -149,6 +149,66 @@ EOF
 fi
 grep -q '\[marketplaces\.personal\]' "$CODEX_CONFIG" 2>/dev/null || { echo "Codex marketplace seed did not land" >&2; exit 1; }
 grep -q '\[plugins\."fm-hooks@personal"\]' "$CODEX_CONFIG" 2>/dev/null || { echo "Codex plugin enable did not land" >&2; exit 1; }
+# (2026-12-15) Seed [features] hooks = true non-clobberingly so the enabled
+# fm-hooks plugin loads on fresh machines where config.toml starts empty;
+# never overwrite an existing features.hooks value. model = "gpt-5.6-luna"
+# and [shell_environment_policy] are intentionally NOT seeded here — they
+# stay in the chezmoi-managed fm-worker profile, and plain codex / the
+# no-mistakes codex lane intentionally launch without --profile fm-worker.
+python3 - "$CODEX_CONFIG" <<'PYEOF'
+import os, re, sys, tomllib
+
+path = sys.argv[1]
+with open(path, "r", encoding="utf-8") as f:
+    text = f.read()
+
+data = tomllib.loads(text)
+features = data.get("features")
+if isinstance(features, dict) and "hooks" in features:
+    sys.exit(0)
+
+candidates = []
+header_re = re.compile(
+    r"""(?m)^([ \t]*\[[ \t]*(?:features|"features"|'features')[ \t]*\][ \t]*(?:#[^\n]*)?\r?\n?)"""
+)
+for m in header_re.finditer(text):
+    end = m.end()
+    sep = "" if m.group(1).endswith("\n") else "\n"
+    candidates.append(text[:end] + sep + "hooks = true\n" + text[end:])
+
+prefix = "" if not text or text.endswith("\n") else "\n"
+gap = "\n" if text.strip() else ""
+candidates.append(text + prefix + gap + "[features]\nhooks = true\n")
+candidates.append("features.hooks = true\n" + text)
+
+inline_key = r"""(?:features|"features"|'features')"""
+for m in re.finditer(r"(?m)^([ \t]*" + inline_key + r"[ \t]*=[ \t]*\{)[ \t]*\}", text):
+    candidates.append(text[:m.start()] + m.group(1) + " hooks = true }" + text[m.end():])
+for m in re.finditer(r"(?m)^([ \t]*" + inline_key + r"[ \t]*=[ \t]*\{)", text):
+    candidates.append(text[:m.start()] + m.group(1) + " hooks = true," + text[m.end():])
+
+for cand in candidates:
+    try:
+        parsed = tomllib.loads(cand)
+    except tomllib.TOMLDecodeError:
+        continue
+    if isinstance(parsed.get("features"), dict) and parsed["features"].get("hooks") is True:
+        tmp = path + ".tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(cand)
+        os.replace(tmp, path)
+        with open(path, "rb") as rf:
+            verify = tomllib.load(rf)
+        if not (isinstance(verify.get("features"), dict) and verify["features"].get("hooks") is True):
+            print("Codex features.hooks seed did not land in " + path, file=sys.stderr)
+            sys.exit(1)
+        print("Codex features.hooks seeded")
+        sys.exit(0)
+
+print("Codex features.hooks seed could not update " + path, file=sys.stderr)
+sys.exit(1)
+PYEOF
 # The config declaration does not populate Codex's runtime plugin cache.
 # Enroll the managed plugin once so fm-* hooks load on a fresh machine.
 # Fail-soft: an unenrolled cache is only warning material, retried next
