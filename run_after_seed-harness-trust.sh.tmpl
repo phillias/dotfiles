@@ -155,60 +155,54 @@ grep -q '\[plugins\."fm-hooks@personal"\]' "$CODEX_CONFIG" 2>/dev/null || { echo
 # and [shell_environment_policy] are intentionally NOT seeded here — they
 # stay in the chezmoi-managed fm-worker profile, and plain codex / the
 # no-mistakes codex lane intentionally launch without --profile fm-worker.
-python3 - "$CODEX_CONFIG" <<'PYEOF'
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -c 'import tomllib' >/dev/null 2>&1; then
+  echo "WARNING: python3 with tomllib not found; skipping Codex features.hooks seed (retry on next apply)" >&2
+elif ! python3 - "$CODEX_CONFIG" <<'PYEOF'
 import os, re, sys, tomllib
 
 path = sys.argv[1]
 with open(path, "r", encoding="utf-8") as f:
     text = f.read()
 
-data = tomllib.loads(text)
+try:
+    data = tomllib.loads(text)
+except tomllib.TOMLDecodeError as err:
+    print(f"WARNING: could not parse {path} ({err}); skipping Codex features.hooks seed", file=sys.stderr)
+    sys.exit(0)
+
 features = data.get("features")
 if isinstance(features, dict) and "hooks" in features:
     sys.exit(0)
 
-candidates = []
-header_re = re.compile(
-    r"""(?m)^([ \t]*\[[ \t]*(?:features|"features"|'features')[ \t]*\][ \t]*(?:#[^\n]*)?\r?\n?)"""
-)
-for m in header_re.finditer(text):
-    end = m.end()
-    sep = "" if m.group(1).endswith("\n") else "\n"
-    candidates.append(text[:end] + sep + "hooks = true\n" + text[end:])
-
-prefix = "" if not text or text.endswith("\n") else "\n"
-gap = "\n" if text.strip() else ""
-candidates.append(text + prefix + gap + "[features]\nhooks = true\n")
-candidates.append("features.hooks = true\n" + text)
-
-inline_key = r"""(?:features|"features"|'features')"""
-for m in re.finditer(r"(?m)^([ \t]*" + inline_key + r"[ \t]*=[ \t]*\{)[ \t]*\}", text):
-    candidates.append(text[:m.start()] + m.group(1) + " hooks = true }" + text[m.end():])
-for m in re.finditer(r"(?m)^([ \t]*" + inline_key + r"[ \t]*=[ \t]*\{)", text):
-    candidates.append(text[:m.start()] + m.group(1) + " hooks = true," + text[m.end():])
-
-for cand in candidates:
-    try:
-        parsed = tomllib.loads(cand)
-    except tomllib.TOMLDecodeError:
-        continue
-    if isinstance(parsed.get("features"), dict) and parsed["features"].get("hooks") is True:
-        tmp = path + ".tmp"
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(cand)
-        os.replace(tmp, path)
-        with open(path, "rb") as rf:
-            verify = tomllib.load(rf)
-        if not (isinstance(verify.get("features"), dict) and verify["features"].get("hooks") is True):
-            print("Codex features.hooks seed did not land in " + path, file=sys.stderr)
-            sys.exit(1)
-        print("Codex features.hooks seeded")
+if features is None:
+    prefix = "" if not text or text.endswith("\n") else "\n"
+    gap = "\n" if text.strip() else ""
+    updated = text + prefix + gap + "[features]\nhooks = true\n"
+elif isinstance(features, dict):
+    m = re.search(r"(?m)^([ \t]*\[features\][ \t]*(?:#[^\n]*)?\r?\n?)", text)
+    if not m:
+        print(f"WARNING: unsupported [features] form in {path}; skipping Codex features.hooks seed", file=sys.stderr)
         sys.exit(0)
+    sep = "" if m.group(1).endswith("\n") else "\n"
+    updated = text[:m.end()] + sep + "hooks = true\n" + text[m.end():]
+else:
+    print(f"WARNING: non-table features key in {path}; skipping Codex features.hooks seed", file=sys.stderr)
+    sys.exit(0)
 
-print("Codex features.hooks seed could not update " + path, file=sys.stderr)
-sys.exit(1)
+parsed = tomllib.loads(updated)
+if not (isinstance(parsed.get("features"), dict) and parsed["features"].get("hooks") is True):
+    sys.exit(1)
+
+tmp = path + ".tmp"
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w", encoding="utf-8") as f:
+    f.write(updated)
+os.replace(tmp, path)
+print("Codex features.hooks seeded")
 PYEOF
+then
+  echo "WARNING: Codex features.hooks seed failed for $CODEX_CONFIG; skipping (retry on next apply)" >&2
+fi
 # The config declaration does not populate Codex's runtime plugin cache.
 # Enroll the managed plugin once so fm-* hooks load on a fresh machine.
 # Fail-soft: an unenrolled cache is only warning material, retried next

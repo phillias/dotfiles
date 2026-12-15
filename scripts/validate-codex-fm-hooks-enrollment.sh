@@ -22,7 +22,11 @@ if ! command -v codex >/dev/null 2>&1; then
   echo "SKIP: codex not on PATH; enrollment behavior not exercisable on this host"
   exit 0
 fi
-for tool in chezmoi jq python3; do
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -c 'import tomllib' >/dev/null 2>&1; then
+  echo "SKIP: python3 with tomllib not available; TOML config verification not exercisable on this host"
+  exit 0
+fi
+for tool in chezmoi jq; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "FAIL: required tool missing: $tool" >&2
     exit 1
@@ -259,3 +263,22 @@ run_seed_for "$merge_home"
 verify_config "$merge_home" "true" "0" "other_flag"
 [ "$fail" -eq 0 ] || exit "$fail"
 echo "codex features.hooks merged into existing [features] table"
+
+# Fail-soft: an unparseable config.toml must warn and skip features.hooks
+# without aborting the seed script or blocking Kimi trust seeding below it.
+malformed_home="$tmp_root/malformed"
+build_fixture "$malformed_home"
+printf '[features\n' >"$malformed_home/.codex/config.toml"
+chmod 600 "$malformed_home/.codex/config.toml"
+if ! run_seed_for "$malformed_home" 2>"$tmp_root/malformed.err"; then
+  echo "FAIL: malformed config.toml aborted seed script"
+  fail=1
+elif ! grep -q 'WARNING:' "$tmp_root/malformed.err"; then
+  echo "FAIL: malformed config.toml did not emit a warning"
+  fail=1
+elif ! compgen -G "$malformed_home/.kimi-code/workspace-trust/wd_*" >/dev/null; then
+  echo "FAIL: malformed config.toml prevented Kimi trust seeding from running"
+  fail=1
+fi
+[ "$fail" -eq 0 ] || exit "$fail"
+echo "codex features.hooks fails soft on malformed config.toml"
