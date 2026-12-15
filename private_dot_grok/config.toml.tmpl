@@ -8,6 +8,15 @@
 [marketplace]
 default_skills_installs_purged = true
 
+# Idle composer decorations firstmate's composer-delivery check can misread as
+# pending text: next-prompt ghost text and startup tips. User config only — a
+# project .grok/config.toml does not own [ui]/[cli].
+[ui]
+prompt_suggestions = false
+
+[cli]
+show_tips = false
+
 [models]
 default = "router/grok"
 

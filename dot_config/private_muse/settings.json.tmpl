@@ -1,21 +1,15 @@
 {{- /*
   Authoritative render: chezmoi owns the whole file and `chezmoi apply`
   overwrites muse's own runtime writes to it (e.g. a reasoning_effort picked
-  in the TUI). Kali pins the values muse persists there, so its live file
-  matches this render, and disables the idle composer hint
-  (tui.prompt_hint_enabled), which firstmate's composer-delivery check misreads
-  as unsent text. Other nodes keep the base render until the hint setting is
-  rolled out to them.
+  in the TUI). The values muse persists here are pinned so a live file matches
+  this render. tui.prompt_hint_enabled=false removes the idle composer hint,
+  which firstmate's composer-delivery check misreads as unsent text.
 */ -}}
 {
   "schema_version": 1,
-{{- if eq .chezmoi.hostname .fleet.nodes.kali.hostname }}
   "model": "muse-spark-1.3",
   "reasoning_effort": "low",
   "tui": {
     "prompt_hint_enabled": false
   }
-{{- else }}
-  "model": "muse-spark-1.3"
-{{- end }}
 }

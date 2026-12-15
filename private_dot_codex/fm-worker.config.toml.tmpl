@@ -9,6 +9,11 @@ model = "gpt-5.6-luna"
 [features]
 hooks = true
 
+# Welcome-screen onboarding tooltips; the idle "Ask Codex…" placeholder has
+# no config switch.
+[tui]
+show_tooltips = false
+
 [shell_environment_policy]
 inherit = "all"
 
