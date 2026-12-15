@@ -300,9 +300,12 @@ echo ""
 echo "==> Bitwarden Secrets Manager access"
 BWS_TOKEN_FILE="$HOME/.agents/keys/default/.bws-token"
 BWS_ALLOWED=false
+BWS_SECRETS_NOTICE='    and read secrets from project fe9eea09-9eaf-45e6-a72f-b45e0150b29d:
+      - /chezmoi.*age|age.*key/i (age key passphrase)
+      - DOTFILES_SETUP_FLEET_REGISTRATION (fleet registration GitHub token, if unregistered)'
 if [ -f "$BWS_TOKEN_FILE" ] && [ -s "$BWS_TOKEN_FILE" ]; then
     echo "    setup.sh will authenticate to Bitwarden Secrets Manager using the local token at ~/.agents/keys/default/.bws-token,"
-    echo "    and read the secret matching /chezmoi.*age|age.*key/i from project fe9eea09-9eaf-45e6-a72f-b45e0150b29d."
+    printf '%s\n' "$BWS_SECRETS_NOTICE"
     echo ""
     BWS_REPLY=""
     if [ -t 0 ]; then
@@ -318,7 +321,7 @@ if [ -f "$BWS_TOKEN_FILE" ] && [ -s "$BWS_TOKEN_FILE" ]; then
 else
     echo "    No BWS machine token found at ~/.agents/keys/default/.bws-token."
     echo "    To use Bitwarden Secrets Manager, setup.sh will prompt for a machine token, save it to that path (mode 600),"
-    echo "    and read the secret matching /chezmoi.*age|age.*key/i from project fe9eea09-9eaf-45e6-a72f-b45e0150b29d."
+    printf '%s\n' "$BWS_SECRETS_NOTICE"
     echo ""
     BWS_PASTED=""
     if [ -t 0 ]; then
