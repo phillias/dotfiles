@@ -111,6 +111,12 @@ docker/bench-studio/.env
 # in place; re-seed that host only after moving the old copy aside.
 .local/share/opencode/auth.json
 
+# Codex base config.toml holds locally accumulated trust declarations and is
+# intentionally unmanaged (worker settings ride the chezmoi-managed
+# fm-worker profile instead), so apply neither manages nor deletes the
+# deployed file and `chezmoi add` cannot re-track it.
+.codex/config.toml
+
 # ── Cloudflared tunnel configs — host-scoped ──────────────────
 # Per-node tunnel configs: only deploy the one matching this host.
 {{- $hostname := .chezmoi.hostname -}}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Non-clobbering seed for harness trust stores (idempotent; adds entries without overwriting runtime state or clobbering appends by the harness).
-# Runs after every chezmoi apply so entries survive an authoritative re-render of a templated harness config (e.g. Codex's config.toml.tmpl).
+# Runs after every chezmoi apply so entries survive an authoritative re-render of a templated harness config.
 # Matches firstmate decision for Claude (.claude.json), Pi (trust.json), Grok (trusted_folders.toml), and Codex (config.toml).
 # Uses {{ .chezmoi.homeDir }}; only verified syntax from tool stores.
 
@@ -97,73 +97,134 @@ EOF
   done
 ) 200<>"$GROK_LOCK"
 
-# Codex: real store is ~/.codex/config.toml, which private_dot_codex/config.toml.tmpl
-# renders authoritatively on every apply; [projects.*] entries are appended here, after
-# that render, instead of living in the template, so they survive it. Dedicated lock path.
+# Codex: real store is ~/.codex/config.toml, which is intentionally NOT
+# chezmoi-managed (it holds locally accumulated trust declarations; worker
+# settings ride the fm-worker profile). [projects.*] trust entries,
+# [features] hooks = true, and the marketplace/plugin registration are
+# seeded here non-clobbering, so both apply-seeded and runtime-written
+# state survive. The file is created (mode 0600) when absent — a fresh
+# machine has none until codex writes one. Dedicated lock path.
 CODEX_CONFIG="$HOME/.codex/config.toml"
 CODEX_LOCK="$CODEX_CONFIG.chezmoi-seed.lock"
-if [ -f "$CODEX_CONFIG" ]; then
-  (
-    flock -w 10 200 || { echo "could not lock $CODEX_CONFIG" >&2; exit 1; }
-    for p in "${TRUST_PATHS[@]}"; do
-      escaped=$(echo "$p" | sed 's/[]\/$*.^|[]/\\&/g')
-      if ! grep -q "\[projects\.\"${escaped}\"\]" "$CODEX_CONFIG" 2>/dev/null; then
-        cat >> "$CODEX_CONFIG" <<EOF
+mkdir -p "$(dirname "$CODEX_CONFIG")"
+(
+  flock -w 10 200 || { echo "could not lock $CODEX_CONFIG" >&2; exit 1; }
+  if [ ! -f "$CODEX_CONFIG" ]; then
+    : > "$CODEX_CONFIG"
+    chmod 600 "$CODEX_CONFIG"
+  fi
+for p in "${TRUST_PATHS[@]}"; do
+  escaped=$(echo "$p" | sed 's/[]\/$*.^|[]/\\&/g')
+  if ! grep -q "\[projects\.\"${escaped}\"\]" "$CODEX_CONFIG" 2>/dev/null; then
+    cat >> "$CODEX_CONFIG" <<EOF
 
 [projects."$p"]
 trust_level = "trusted"
 EOF
-        echo "Codex trust seeded for $p"
-      fi
-    done
-    for p in "${TRUST_PATHS[@]}"; do
-      escaped=$(echo "$p" | sed 's/[]\/$*.^|[]/\\&/g')
-      grep -q "\[projects\.\"${escaped}\"\]" "$CODEX_CONFIG" 2>/dev/null || { echo "Codex trust seed did not land for $p" >&2; exit 1; }
-    done
-    # fm-hooks plugin: register the personal marketplace and enable the plugin
-    # so its hooks load (non-clobbering; codex writes these at runtime too).
-    if ! grep -q '\[marketplaces\.personal\]' "$CODEX_CONFIG" 2>/dev/null; then
-      cat >> "$CODEX_CONFIG" <<EOF
+    echo "Codex trust seeded for $p"
+  fi
+done
+for p in "${TRUST_PATHS[@]}"; do
+  escaped=$(echo "$p" | sed 's/[]\/$*.^|[]/\\&/g')
+  grep -q "\[projects\.\"${escaped}\"\]" "$CODEX_CONFIG" 2>/dev/null || { echo "Codex trust seed did not land for $p" >&2; exit 1; }
+done
+# fm-hooks plugin: register the personal marketplace and enable the plugin
+# so its hooks load (non-clobbering; codex writes these at runtime too).
+if ! grep -q '\[marketplaces\.personal\]' "$CODEX_CONFIG" 2>/dev/null; then
+  cat >> "$CODEX_CONFIG" <<EOF
 
 [marketplaces.personal]
 source_type = "local"
 source = "$HOME"
 EOF
-      echo "Codex marketplace personal seeded"
-    fi
-    if ! grep -q '\[plugins\."fm-hooks@personal"\]' "$CODEX_CONFIG" 2>/dev/null; then
-      cat >> "$CODEX_CONFIG" <<EOF
+  echo "Codex marketplace personal seeded"
+fi
+if ! grep -q '\[plugins\."fm-hooks@personal"\]' "$CODEX_CONFIG" 2>/dev/null; then
+  cat >> "$CODEX_CONFIG" <<EOF
 
 [plugins."fm-hooks@personal"]
 enabled = true
 EOF
-      echo "Codex plugin fm-hooks@personal enabled"
-    fi
-    grep -q '\[marketplaces\.personal\]' "$CODEX_CONFIG" 2>/dev/null || { echo "Codex marketplace seed did not land" >&2; exit 1; }
-    grep -q '\[plugins\."fm-hooks@personal"\]' "$CODEX_CONFIG" 2>/dev/null || { echo "Codex plugin enable did not land" >&2; exit 1; }
-    # The config declaration does not populate Codex's runtime plugin cache.
-    # Enroll the managed plugin once so fm-* hooks load on a fresh machine.
-    # Fail-soft: an unenrolled cache is only warning material, retried next
-    # apply; it must not abort the harness seeds below it.
-    if ! command -v codex >/dev/null 2>&1; then
-      echo "WARNING: codex not found on PATH; skipping fm-hooks plugin cache enrollment (retry on next apply)" >&2
-    elif ! (
-      export MISE_YES=1
-      if ! codex plugin marketplace list --json 2>/dev/null | jq -e --arg n personal '[.. | objects | .name? // empty] | index($n)' >/dev/null; then
-        codex plugin marketplace add ~
-      fi
-      if ! codex plugin list --json 2>/dev/null | jq -e --arg p 'fm-hooks@personal' '[.. | objects | .pluginId? // empty] | index($p)' >/dev/null; then
-        codex plugin add fm-hooks@personal
-      fi
-      codex plugin list --json 2>/dev/null | jq -e --arg p 'fm-hooks@personal' '[.. | objects | .pluginId? // empty] | index($p)' >/dev/null || { echo "Codex fm-hooks plugin install did not land" >&2; exit 1; }
-      echo "Codex fm-hooks plugin enrolled in the runtime cache"
-    ); then
-      echo "WARNING: codex fm-hooks plugin cache enrollment failed; skipping (retry on next apply)" >&2
-    fi
-  ) 200>"$CODEX_LOCK"
-  rm -f "$CODEX_LOCK"
-  echo "Codex trust seeded in $CODEX_CONFIG"
+  echo "Codex plugin fm-hooks@personal enabled"
 fi
+grep -q '\[marketplaces\.personal\]' "$CODEX_CONFIG" 2>/dev/null || { echo "Codex marketplace seed did not land" >&2; exit 1; }
+grep -q '\[plugins\."fm-hooks@personal"\]' "$CODEX_CONFIG" 2>/dev/null || { echo "Codex plugin enable did not land" >&2; exit 1; }
+# (2026-12-15) Seed [features] hooks = true non-clobberingly so the enabled
+# fm-hooks plugin loads on fresh machines where config.toml starts empty;
+# never overwrite an existing features.hooks value. model = "gpt-5.6-luna"
+# and [shell_environment_policy] are intentionally NOT seeded here — they
+# stay in the chezmoi-managed fm-worker profile, and plain codex / the
+# no-mistakes codex lane intentionally launch without --profile fm-worker.
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -c 'import tomllib' >/dev/null 2>&1; then
+  echo "WARNING: python3 with tomllib not found; skipping Codex features.hooks seed (retry on next apply)" >&2
+elif ! python3 - "$CODEX_CONFIG" <<'PYEOF'
+import os, re, sys, tomllib
+
+path = sys.argv[1]
+with open(path, "r", encoding="utf-8") as f:
+    text = f.read()
+
+try:
+    data = tomllib.loads(text)
+except tomllib.TOMLDecodeError as err:
+    print(f"WARNING: could not parse {path} ({err}); skipping Codex features.hooks seed", file=sys.stderr)
+    sys.exit(0)
+
+features = data.get("features")
+if isinstance(features, dict) and "hooks" in features:
+    sys.exit(0)
+
+if features is None:
+    prefix = "" if not text or text.endswith("\n") else "\n"
+    gap = "\n" if text.strip() else ""
+    updated = text + prefix + gap + "[features]\nhooks = true\n"
+elif isinstance(features, dict):
+    m = re.search(r"(?m)^([ \t]*\[features\][ \t]*(?:#[^\n]*)?\r?\n?)", text)
+    if not m:
+        print(f"WARNING: unsupported [features] form in {path}; skipping Codex features.hooks seed", file=sys.stderr)
+        sys.exit(0)
+    sep = "" if m.group(1).endswith("\n") else "\n"
+    updated = text[:m.end()] + sep + "hooks = true\n" + text[m.end():]
+else:
+    print(f"WARNING: non-table features key in {path}; skipping Codex features.hooks seed", file=sys.stderr)
+    sys.exit(0)
+
+parsed = tomllib.loads(updated)
+if not (isinstance(parsed.get("features"), dict) and parsed["features"].get("hooks") is True):
+    sys.exit(1)
+
+tmp = path + ".tmp"
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w", encoding="utf-8") as f:
+    f.write(updated)
+os.replace(tmp, path)
+print("Codex features.hooks seeded")
+PYEOF
+then
+  echo "WARNING: Codex features.hooks seed failed for $CODEX_CONFIG; skipping (retry on next apply)" >&2
+fi
+# The config declaration does not populate Codex's runtime plugin cache.
+# Enroll the managed plugin once so fm-* hooks load on a fresh machine.
+# Fail-soft: an unenrolled cache is only warning material, retried next
+# apply; it must not abort the harness seeds below it.
+if ! command -v codex >/dev/null 2>&1; then
+  echo "WARNING: codex not found on PATH; skipping fm-hooks plugin cache enrollment (retry on next apply)" >&2
+elif ! (
+  export MISE_YES=1
+  if ! codex plugin marketplace list --json 2>/dev/null | jq -e --arg n personal '[.. | objects | .name? // empty] | index($n)' >/dev/null; then
+    codex plugin marketplace add ~
+  fi
+  if ! codex plugin list --json 2>/dev/null | jq -e --arg p 'fm-hooks@personal' '[.. | objects | .pluginId? // empty] | index($p)' >/dev/null; then
+    codex plugin add fm-hooks@personal
+  fi
+  codex plugin list --json 2>/dev/null | jq -e --arg p 'fm-hooks@personal' '[.. | objects | .pluginId? // empty] | index($p)' >/dev/null || { echo "Codex fm-hooks plugin install did not land" >&2; exit 1; }
+  echo "Codex fm-hooks plugin enrolled in the runtime cache"
+); then
+  echo "WARNING: codex fm-hooks plugin cache enrollment failed; skipping (retry on next apply)" >&2
+fi
+) 200>"$CODEX_LOCK"
+rm -f "$CODEX_LOCK"
+echo "Codex trust seeded in $CODEX_CONFIG"
 
 # Kimi: real store is ~/.kimi-code/workspace-trust/wd_<slug>_<12hexhash> (JSON {"root": "<path>", "trustedAt": <ms>}).
 # Hash = first 12 hex of sha256(path); slug = lower basename, runs of [^a-z0-9._-] -> -, dashes trimmed, 40 chars max. Verified against kimi-code 2.1.1 dist.

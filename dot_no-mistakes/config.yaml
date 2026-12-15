@@ -106,6 +106,18 @@ agent_config:
   codex:
     model: gpt-5.6-luna
     effort: medium
+    # (2026-12-15) REJECTED: per-agent agent_args_override
+    # (["--profile", "fm-worker"]) is not schema-valid here — fake-HOME
+    # `no-mistakes doctor` fails gate validation with
+    # "field agent_args_override not found in type config.agentProfileRaw".
+    # Codex entry left unchanged; wiring --profile into the lane is a
+    # firstmate-repo change for a separate task. The fm-worker profile
+    # itself ships chezmoi-managed regardless.
+    # (2026-12-15) Accepted consequence: the no-mistakes codex lane
+    # intentionally launches without --profile fm-worker (and passes
+    # --ignore-user-config globally below), while model = "gpt-5.6-luna"
+    # and [shell_environment_policy] stay exclusively in fm-worker.config.toml
+    # rather than being restored to the unmanaged base ~/.codex/config.toml.
   # (2026-12-14, captain) Extended agent coverage for the review-lane
   # reconfig; strings pinned from provider-catalog sources: gemini
   # `gemini-4-neon` (references/PROVIDERS.md, 2026-12-07 Google AI Pro
