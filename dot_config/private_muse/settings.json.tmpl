@@ -1,9 +1,12 @@
 {{- /*
-  Authoritative render: chezmoi owns the whole file and `chezmoi apply`
-  overwrites muse's own runtime writes to it (e.g. a reasoning_effort picked
-  in the TUI). The values muse persists here are pinned so a live file matches
-  this render. tui.prompt_hint_enabled=false removes the idle composer hint,
-  which firstmate's composer-delivery check misreads as unsent text.
+  chezmoi owns this file's rendered content. When muse has modified the file
+  since chezmoi last wrote it (e.g. a reasoning_effort picked in the TUI), a
+  non-interactive `chezmoi apply` — as a fleet crontab runs — prompts and
+  skips the divergent file, leaving muse's runtime values in place; an
+  interactive apply or `--force` restores the full render. The idle-hint
+  setting survives regardless: muse never re-enables prompt_hint_enabled once
+  it is false here. tui.prompt_hint_enabled=false removes the idle composer
+  hint, which firstmate's composer-delivery check misreads as unsent text.
 */ -}}
 {
   "schema_version": 1,
