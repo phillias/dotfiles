@@ -490,7 +490,7 @@ else
 
     # ── PR credentials: BWS token, fallback to manual paste ────────
     GH_REG_TOKEN=""
-    if [ -n "${BWS_ACCESS_TOKEN:-}" ]; then
+    if $BWS_ALLOWED && [ -n "${BWS_ACCESS_TOKEN:-}" ]; then
         GH_REG_TOKEN=$(bws secret list fe9eea09-9eaf-45e6-a72f-b45e0150b29d 2>/dev/null \
             | jq -r '.[] | select(.key == "DOTFILES_SETUP_FLEET_REGISTRATION") | .value' 2>/dev/null \
             | head -1) || true
