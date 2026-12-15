@@ -90,7 +90,7 @@ Old distributed URLs (encrypted with old key) will fail — new URLs must be dis
 - Host node: `~/.local/bin/node --experimental-sqlite` for `node:sqlite` `DatabaseSync`
 - DB: SQLite WAL mode, `sqlite3 .backup` folds WAL into cold backup
 - Cold backups retained in `~/firstmate/projects/pirate/AIOS/data/db.sqlite.rekey-backup-*.db`
-- Public route: cloudflared CF Tunnel (systemd `cloudflared.service`) → localhost:3000; NOT godoxy
+- Public route: shared prod-web cloudflared tunnel (`f2ff40ae-65df-434b-865e-77fae704cbba.cfargotunnel.com`, proxied CNAME `aios.phillias.cc`) via systemd user unit `cloudflared-prod-web.service` → `http://localhost:80` (godoxy) → aios container at 127.0.0.1:3000. Cross-node failover: each node's godoxy serves local routes first, then forwards the rest to the same-role peer.
 
 ## Failure modes
 
