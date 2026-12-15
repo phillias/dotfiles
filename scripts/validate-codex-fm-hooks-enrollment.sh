@@ -46,8 +46,9 @@ CONFIG
 
 cd "$repo"
 
-# Fresh-machine state under isolation: template-owned config.toml, .agents
-# marketplace plugin, and the rendered seed script. No seed script has run.
+# Fresh-machine state under isolation: template-owned fm-worker profile, the
+# locally-owned (unmanaged) base config.toml, .agents marketplace plugin,
+# and the rendered seed script. No seed script has run.
 build_fixture() {
   local home="$1"
   mkdir -p "$home/.codex" "$home/.agents/plugins"
@@ -58,9 +59,12 @@ build_fixture() {
     --config "$tmp_root/chezmoi.toml" \
     --persistent-state "$tmp_root/state.boltdb" \
     --no-tty \
-    execute-template --file private_dot_codex/config.toml.tmpl >"$home/.codex/config.toml"
+    execute-template --file private_dot_codex/fm-worker.config.toml.tmpl >"$home/.codex/fm-worker.config.toml"
+  # Base config.toml is intentionally unmanaged by chezmoi; simulate the
+  # locally-owned file the seed script appends trust entries to.
+  printf '# Locally owned codex base config (not chezmoi-managed)\n' >"$home/.codex/config.toml"
   chmod 700 "$home/.codex" "$home/.agents/plugins"
-  chmod 600 "$home/.codex/config.toml"
+  chmod 600 "$home/.codex/fm-worker.config.toml" "$home/.codex/config.toml"
 }
 
 render_seed() {
