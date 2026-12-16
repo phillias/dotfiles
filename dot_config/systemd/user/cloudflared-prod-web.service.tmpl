@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=notify
-ExecStart={{ .chezmoi.homeDir }}/.local/bin/cloudflared tunnel --config {{ .chezmoi.homeDir }}/.cloudflared/prod-web.yml run
+ExecStart={{ .chezmoi.homeDir }}/.local/share/mise/installs/cloudflared/latest/cloudflared tunnel --config {{ .chezmoi.homeDir }}/.cloudflared/prod-web.yml run
 Restart=on-failure
 RestartSec=5
 
