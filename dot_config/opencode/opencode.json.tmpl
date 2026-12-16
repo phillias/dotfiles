@@ -1672,6 +1672,28 @@
           "temperature": true
         }
       }
+    },
+    "relay": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Wyolet Relay (Fleet)",
+      "options": {
+        "baseURL": "http://localhost:8082/opencode/v1",
+        "apiKey": "{env:RELAY_KEY}"
+      },
+      "models": {
+        "claude-haiku-5-5": {
+          "name": "Claude Haiku 5.5 (Relay)",
+          "limit": { "context": 200000, "output": 8192 }
+        },
+        "gpt-4o-mini": {
+          "name": "GPT-4o Mini (Relay)",
+          "limit": { "context": 128000, "output": 16384 }
+        },
+        "gemini-2-5-flash": {
+          "name": "Gemini 2.5 Flash (Relay)",
+          "limit": { "context": 1000000, "output": 8192 }
+        }
+      }
     }
   },
   "compaction": {
