@@ -67,7 +67,7 @@ bitwarden-secrets-manager = "2.1.0"
 # symlink (two-installs trap). 0.2.0 adds mem init --mode standalone|edge.
 "npm:@masculinecache/mem-axi" = "0.2.0"
 "npm:pnpm" = "11.20.0"
-"npm:quota-axi" = "0.1.60"  # upstream from frozen @masculinecache fork (0.1.30, Aug 31 republish to retire the vendored overlay); firstmate floor is 0.1.51
+"npm:quota-axi" = "0.1.74"  # upstream from frozen @masculinecache fork (0.1.30, Aug 31 republish to retire the vendored overlay); firstmate floor is 0.1.51
 "npm:@masculinecache/simplefin-axi" = "0.1.3"  # Agent-ergonomic CLI for SimpleFIN financial data on Cloudflare D1; repo masculinecache/simplefin-axi (OIDC trusted publishing validated 0.1.3)
 "npm:tasks-axi" = "0.2.6"  # firstmate floor 0.2.6 (update --archive-body, mv [<id>...])
 # wrangler — Cloudflare Workers CLI; pinned via mise npm backend with shims for
@@ -76,6 +76,11 @@ bitwarden-secrets-manager = "2.1.0"
 # ~/.local/bin symlinks; upgrades flow bump pin -> chezmoi apply -> mise
 # reconciles -> shim re-points (never npm update -g, never in-tool self-updaters).
 "npm:wrangler" = "4.155.0"
+# zcode-app-cli — Z.ai ZCode agent terminal client (bundles the official ZCode
+# runtime; community wrapper, kingsword09/zcode-cli — Z.ai publishes no npm
+# package or CLI release artifact, desktop installers only). 4.2.1-55 tracks
+# upstream desktop 4.2.1. Verify with: zcode --version via the shim.
+"npm:zcode-app-cli" = "4.2.1-55"
 # wrangler-axi — agent-ergonomic TOON wrapper around Cloudflare Wrangler;
 # first install (was never deployed as a vendored script).
 "npm:@masculinecache/wrangler-axi" = "0.1.1"
