@@ -50,6 +50,16 @@ How every GitHub and npm operation on `masculinecache/*` repositories routes to 
 5. **npm publishing with zero credentials** — masc repos publish via npm **Trusted Publishing
    with OIDC** (workflow `id-token: write`, no PAT/gh token in the publish path).
    Source of truth: the repo's `publish.yml`.
+   npm identity facts (captain ruling 2026-12-16): there is **no npm org named
+   `masculinecache`** — `@masculinecache` is an npm *user* scope, and the npm user
+   `masculinecache` owns no publish token. All `@masculinecache/*` packages are published
+   by the **darrens** account (its token is env `NPMJS_PUBLISH_TOKEN`; only for initial
+   package provisioning — releases go through OIDC). Whose *token* (darrens) and whose
+   *package scope* (`@masculinecache`) are independent axes: darrens is the owner of the
+   scope's packages, so its token publishing them is correct, never a mistake. FORBIDDEN:
+   publishing under any other scope, creating an npm org, changing package owners, logging
+   in as the npm user `masculinecache`, or using BWS secret `masculinecache/.npmjs-key`
+   (dead, 401).
 
 ## Hard rules
 
