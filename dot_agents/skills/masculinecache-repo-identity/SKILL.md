@@ -15,12 +15,33 @@ How every GitHub and npm operation on `masculinecache/*` repositories routes to 
    Any mise-driven shell in the repo (crew workers' tool calls included) routes gh automatically.
    If mise is not active, export both by hand before any gh/gh-axi call.
    Source of truth: `<repo>/.mise.toml`.
-2. **git identity + credential routing** — global `dot_gitconfig` (chezmoi source
-   `dot_gitconfig`) uses `includeIf "hasconfig:remote.*.url:…masculinecache/*"` for both
-   `https://` and `git@` URL forms, returning `~/.config/git/masculinecache.gitconfig`, which
-   sets the masculinecache identity and a scoped credential helper. Source of truth: that file
-   and `dot_gitconfig`.
-3. **Credential-helper plumbing** — for masculinecache/* repositories, the credential helper is defined inline in `~/.config/git/masculinecache.gitconfig` (see layer 2). For all other GitHub HTTPS credential operations, the helper pipeline ends in `~/.local/bin/gh-credential-dispatch`.
+2. **git identity (not credentials)** — global `dot_gitconfig.tmpl` uses
+   `includeIf "hasconfig:remote.*.url:…masculinecache/*"` for both `https://` and `git@` URL
+   forms, returning `~/.config/git/masculinecache.gitconfig`, which sets **only** the
+   masculinecache `[user]` identity. Source of truth: `dot_config/git/masculinecache.gitconfig`.
+   Never add a credential helper there — it cannot win (see layer 3).
+3. **Repo-local credential helper** — every masc repo pins its GitHub credential helper in its
+   own `.git/config`, with an HTTPS `origin`:
+
+   ```sh
+   git config --local credential.https://github.com.helper ""
+   git config --local --add credential.https://github.com.helper \
+     '!GH_CONFIG_DIR="$HOME/.config/gh-masculinecache" /usr/local/bin/gh auth git-credential'
+   ```
+
+   The empty value resets the inherited global (phillias) helpers; the inline command pins gh to
+   the masculinecache config dir. Verified with successful pushes on bws-axi, quota-axi, and
+   godoxy-axi (2026-12-15). Check it with
+   `printf 'protocol=https\nhost=github.com\n\n' | git credential fill` inside the repo —
+   it must print `username=masculinecache`.
+
+   Why includeIf credential routing cannot work: included files are appended after the global
+   `[credential]` entries, so the first-match phillias helper in `~/.gitconfig` still answers;
+   and git drops the `path` attribute from credential requests unless `useHttpPath` is in effect,
+   so a path-routing helper (such as `gh-credential-dispatch`) never sees the repo path.
+
+   SSH note: `~/.ssh/masculinecache-axi-key` is a **deploy key** scoped to the single repo
+   `masculinecache/axi`. It is not an account key and cannot push any other masc repo.
 4. **Host PATH gh identity router** — `~/.local/bin/gh` wraps the system gh for callers that
    pass a repo by argument (the no-mistakes daemon, harness-level gh invocations): args matching
    `masculinecache/*` or `kunchenguid/axi` get `GH_CONFIG_DIR` set to the masc dir; an explicit
@@ -43,6 +64,8 @@ How every GitHub and npm operation on `masculinecache/*` repositories routes to 
 ## Completing a new masc repo (checklist)
 
 - [ ] committed `.mise.toml` with the `GH_REPO` + `GH_CONFIG_DIR` guard
+- [ ] HTTPS `origin` plus the layer-3 repo-local credential helper; `git credential fill`
+      returns `username=masculinecache`
 - [ ] repo `AGENTS.md` identity rule paragraph (never ambient; fail loud; the five-layer pointer)
 - [ ] registry check: repo name is `masculinecache/*`, publish workflow uses OIDC (no PAT secret)
 - [ ] one-line remote config check: a test `gh api /user --jq .login` inside the mise env returns

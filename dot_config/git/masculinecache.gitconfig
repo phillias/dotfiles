@@ -1,3 +1,7 @@
+# Identity only. Do NOT add a [credential] helper here: includeIf files append
+# last, so the first-match global helper still wins, and git drops the path
+# attribute from credential requests. Masc repos pin credentials repo-locally;
+# see dot_agents/skills/masculinecache-repo-identity/SKILL.md (layer 3).
 [user]
 	name = masculinecache
 	email = 153141468+masculinecache@users.noreply.github.com
