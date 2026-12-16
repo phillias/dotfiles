@@ -1,16 +1,14 @@
-# OS-specific cloudflared path
-{{- $cloudflared := "/usr/bin/cloudflared" }}
-{{- if eq .chezmoi.os "darwin" }}
-{{-   $cloudflared = "/opt/homebrew/bin/cloudflared" }}
-{{- end }}
+# Mise-managed cloudflared path. This is a direct latest-alias reference for
+# SSH's ProxyCommand; PATH discovery continues to use the mise shim.
+{{- $cloudflared := printf "%s/.local/share/mise/installs/cloudflared/latest/cloudflared" .chezmoi.homeDir }}
 
 # Default SSH user
 {{- $ssh_user := .chezmoi.username }}
 
 Host github.com
   AddKeysToAgent yes
-  # Registered deploy keys first: id_ed25519_inspironkali is passphrase-protected
-  # and unregistered with GitHub on most fleet hosts, so listing it first hangs
+  # Registered deploy keys first: the passphrase-protected laptop key is
+  # unregistered with GitHub on most fleet hosts, so listing it first hangs
   # any non-interactive fetch (cron, agent panes, treehouse) on a passphrase prompt.
   IdentityFile ~/.ssh/chezmoi-deploy-key
   IdentityFile ~/.ssh/id_ed25519_inspironkali

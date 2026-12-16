@@ -65,15 +65,13 @@ if $IS_MAC; then
     fi
 fi
 
-# ── 2. chezmoi (mise-managed) and cloudflared (system install) ──
-# chezmoi is installed via mise from the committed manifest
+# ── 2. chezmoi and cloudflared (mise-managed) ───────────────────
+# Both tools are installed via mise from the committed manifest
 # (dot_config/mise/config.toml); mise itself (Phase 1) comes first and
-# chezmoi resolves via mise shims after manifest apply. cloudflared is
-# NOT mise-managed: it is a global system install (dpkg /usr/bin/cloudflared;
-# see the CAPTAIN POST-INSTALL block at end of script). The legacy
-# _ensure_mise cloudflared pin below is kept for scope only and does not
-# own the install. Cleanup runs AFTER mise bootstrap to ensure the
-# replacements are available.
+# the tools resolve via mise shims after manifest apply. The system package
+# is intentionally not touched here: its one-time removal is a separate
+# post-deployment cleanup step. Cleanup below only removes legacy user-local
+# copies that would shadow the mise-managed tool.
 
 # ── 3. Bootstrap mise — the one installer for manifest-managed CLIs ──
 # gh, bw (@bitwarden/cli), wrangler, and chezmoi are installed
@@ -115,7 +113,7 @@ _ensure_mise() {
 _ensure_mise "gh@2.100.0" '^(gh|"github:cli/cli")'
 _ensure_mise "npm:@bitwarden/cli@2026.5.0" '^"npm:@bitwarden/cli"'
 _ensure_mise "npm:wrangler@4.125.0" '^"npm:wrangler"'
-_ensure_mise "cloudflared@2025.9.0" '^cloudflared'
+_ensure_mise "cloudflared@2026.12.0" '^cloudflared'
 _ensure_mise "chezmoi@2.70.4" '^chezmoi'
 echo "gh: $(gh --version 2>&1 | head -1)"
 echo "bw: $(bw --version 2>&1 | head -1)"
@@ -123,20 +121,17 @@ echo "wrangler: $(wrangler --version 2>&1 | head -1)"
 echo "cloudflared: $(cloudflared --version 2>&1 | head -1 || echo 'pending mise install')"
 echo "chezmoi: $(chezmoi --version 2>&1 | head -1 || echo 'pending mise install')"
 
-# Cleanup of pre-mise hand-installed copies in $HOME/bin — approved for the
-# mise-managed tools (gh, bw, wrangler, chezmoi) plus cloudflared, whose
-# obsolete $HOME/bin hand-copy is removed even though cloudflared is now a
-# system install. /usr/local/bin/cloudflared is the sanctioned global alias
-# for the system binary and is deliberately NOT removed here (only
-# /usr/local/bin/chezmoi is). Run AFTER mise bootstrap ensures replacements
-# are available. System/OS-owned copies (dpkg/brew system prefixes) are never
-# touched. Handle permission failures gracefully — don't abort setup.
+# Cleanup of pre-mise hand-installed copies in user-local directories. The
+# ~/.local/bin entry also removes the old symlink to a system cloudflared
+# binary; no system-owned path is touched. Run AFTER mise bootstrap so the
+# replacement is available. Handle permission failures gracefully.
 for _old in "$HOME/bin/gh" "$HOME/bin/bw" "$HOME/bin/wrangler" \
-             "$HOME/bin/cloudflared" "$HOME/bin/chezmoi" \
+             "$HOME/bin/cloudflared" "$HOME/.local/bin/cloudflared" \
+             "$HOME/bin/chezmoi" \
              "/usr/local/bin/chezmoi"; do
-    if [ -f "$_old" ]; then
+    if [ -e "$_old" ] || [ -L "$_old" ]; then
         if rm -f "$_old" 2>/dev/null; then
-            echo "==> removed old hand-installed $(basename "$_old") (mise-managed now)"
+            echo "==> removed old user-local $(basename "$_old") (mise-managed now)"
         else
             echo "WARNING: could not remove $_old (may need sudo); it may remain as fallback" >&2
         fi
@@ -328,6 +323,140 @@ else
     else
         echo "WARN: Skipping Bitwarden Secrets Manager. Age key decryption will fall back to manual prompt."
     fi
+fi
+
+# ── 12b. Cloudflared credentials (BWS, deploy-once) ─────────────
+# Values in BWS are base64-encoded file contents. The required keys are
+# CLOUDFLARED_CERT_PEM and CLOUDFLARED_TUNNEL_<UUID_WITH_UNDERSCORES>_JSON.
+# Resolve secret IDs from the pinned project, then fetch each value only when
+# its target is absent. This deliberately never overwrites a credential that
+# may have been rotated by cloudflared on the host. The source files and
+# values never enter the repo.
+if $BWS_AUTHENTICATED; then
+    CLOUDFLARED_BWS_PROJECT_ID="fe9eea09-9eaf-45e6-a72f-b45e0150b29d"
+    CLOUDFLARED_BWS_BIN="${BWS_BIN:-}"
+    if [ -z "$CLOUDFLARED_BWS_BIN" ] || [ ! -x "$CLOUDFLARED_BWS_BIN" ]; then
+        CLOUDFLARED_BWS_BIN="$(command -v bws || true)"
+    fi
+    if [ -z "$CLOUDFLARED_BWS_BIN" ] || [ ! -x "$CLOUDFLARED_BWS_BIN" ]; then
+        CLOUDFLARED_BWS_BIN="$HOME/.local/share/mise/installs/bitwarden-secrets-manager/latest/bws"
+    fi
+
+    CLOUDFLARED_SECRET_IDS=""
+    if [ -x "$CLOUDFLARED_BWS_BIN" ]; then
+        if ! CLOUDFLARED_SECRET_IDS=$("$CLOUDFLARED_BWS_BIN" -t "$BWS_ACCESS_TOKEN" -c no \
+            secret list "$CLOUDFLARED_BWS_PROJECT_ID" -o json 2>/dev/null \
+            | jq -ce 'if type == "array" then map({key, id}) else error("not-array") end' 2>/dev/null); then
+            CLOUDFLARED_SECRET_IDS=""
+            echo "WARN: unable to list BWS secrets; cloudflared credentials were not fetched" >&2
+        fi
+    else
+        echo "WARN: bws binary unavailable; cloudflared credentials were not fetched" >&2
+    fi
+
+    mkdir -p "$HOME/.cloudflared"
+    chmod 700 "$HOME/.cloudflared"
+
+    _cloudflared_secret_id() {
+        jq -r --arg key "$2" 'first(.[] | select(.key == $key) | .id) // empty' <<<"$1"
+    }
+
+    _cloudflared_fetch() {
+        local target="$1" secret_key="$2" kind="$3" secret_id raw value tmp err
+        if [ -e "$target" ] || [ -L "$target" ]; then
+            if [ -f "$target" ]; then
+                echo "  cloudflared credential exists, skipping: $(basename "$target")"
+            else
+                echo "WARN: cloudflared credential path is not a file, skipping: $target" >&2
+            fi
+            return 0
+        fi
+        if [ -z "$CLOUDFLARED_SECRET_IDS" ]; then
+            echo "WARN: BWS secret map unavailable; missing $(basename "$target")" >&2
+            return 0
+        fi
+        secret_id="$(_cloudflared_secret_id "$CLOUDFLARED_SECRET_IDS" "$secret_key")"
+        if [ -z "$secret_id" ] || [ "$secret_id" = "null" ]; then
+            echo "WARN: BWS secret not found for $(basename "$target") ($secret_key)" >&2
+            return 0
+        fi
+
+        err=$(mktemp)
+        if ! raw=$("$CLOUDFLARED_BWS_BIN" -t "$BWS_ACCESS_TOKEN" -c no \
+            secret get "$secret_id" -o json 2>"$err"); then
+            rm -f "$err"
+            echo "WARN: BWS fetch failed for $(basename "$target")" >&2
+            return 0
+        fi
+        rm -f "$err"
+        value=$(jq -er '.value' <<<"$raw" 2>/dev/null) || {
+            echo "WARN: BWS secret has no value for $(basename "$target")" >&2
+            unset raw
+            return 0
+        }
+        unset raw
+
+        tmp=$(mktemp "$HOME/.cloudflared/.cloudflared.XXXXXX")
+        if ! printf '%s' "$value" | base64 -d >"$tmp"; then
+            rm -f "$tmp"
+            echo "WARN: BWS value is not valid base64 for $(basename "$target")" >&2
+            unset value
+            return 0
+        fi
+        unset value
+        if [ "$kind" = json ] && ! jq empty "$tmp" >/dev/null 2>&1; then
+            rm -f "$tmp"
+            echo "WARN: BWS value is not valid JSON for $(basename "$target")" >&2
+            return 0
+        fi
+        if [ "$kind" = cert ] && ! grep -q '^-----BEGIN ARGO TUNNEL CERT-----$' "$tmp"; then
+            rm -f "$tmp"
+            echo "WARN: BWS value is not an Argo Tunnel cert for $(basename "$target")" >&2
+            return 0
+        fi
+        chmod 600 "$tmp"
+        if ! mv -n "$tmp" "$target"; then
+            rm -f "$tmp"
+            echo "WARN: could not install cloudflared credential $(basename "$target")" >&2
+            return 0
+        fi
+        echo "  cloudflared credential provisioned: $(basename "$target")"
+    }
+
+    # The source data already scopes config and units by host. Mirror that
+    # scope here so a node receives cert.pem, its own tunnel credential, and
+    # only the web-tunnel credential(s) for groups where it is a connector.
+    while IFS=$'\t' read -r _cf_name _cf_id _cf_kind; do
+        [ -n "${_cf_name:-}" ] || continue
+        _cf_key="CLOUDFLARED_TUNNEL_${_cf_id^^}_JSON"
+        _cf_key="${_cf_key//-/_}"
+        if [ "$_cf_kind" = cert ]; then
+            _cf_key="CLOUDFLARED_CERT_PEM"
+        fi
+        _cloudflared_fetch "$HOME/.cloudflared/$_cf_name" "$_cf_key" "$_cf_kind"
+    done < <(python3 - "$CHEZMOI_DIR/.chezmoidata/fleet.toml" "$(hostname)" <<'PY'
+import sys
+import tomllib
+
+with open(sys.argv[1], "rb") as fh:
+    fleet = tomllib.load(fh)["fleet"]
+
+print("cert.pem\tCERT_PEM\tcert")
+hostname = sys.argv[2]
+node_key = next(
+    (key for key, node in fleet.get("nodes", {}).items()
+     if node.get("hostname") == hostname),
+    None,
+)
+if node_key is not None:
+    node = fleet["nodes"][node_key]
+    print(f"{node['tunnel_id']}.json\t{node['tunnel_id']}\tjson")
+    for group in fleet.get("tunnel_groups", []):
+        if node_key in group.get("nodes", []):
+            print(f"{group['web_tunnel_id']}.json\t{group['web_tunnel_id']}\tjson")
+PY
+    )
+    unset CLOUDFLARED_SECRET_IDS CLOUDFLARED_BWS_BIN
 fi
 
 # ═══════════════════════════════════════════════════════════════════
@@ -720,6 +849,15 @@ fi
 # still deployed on every chezmoi apply.
 if ! $IS_MAC && command -v systemctl &>/dev/null; then
     systemctl --user daemon-reload 2>/dev/null || true
+    for CFUNIT in "$HOME/.config/systemd/user"/cloudflared-*.service; do
+        [ -f "$CFUNIT" ] || continue
+        CFNAME=$(basename "$CFUNIT")
+        if systemctl --user enable --now "$CFNAME" 2>/dev/null; then
+            echo "==> $CFNAME: enabled"
+        else
+            echo "WARN: $CFNAME enable --now returned non-zero (check BWS credentials)" >&2
+        fi
+    done
     if [ -f "$HOME/.config/systemd/user/opencode-serve.service" ]; then
         if systemctl --user enable --now opencode-serve.service 2>/dev/null; then
             echo "==> opencode-serve: enabled"
@@ -920,17 +1058,5 @@ if [ -n "$MISSING_LOGINS" ]; then
 else
     echo "  All installed harnesses authenticated."
 fi
-echo ""
-echo "=== CAPTAIN POST-INSTALL: cloudflared is a GLOBAL SYSTEM INSTALL ==="
-echo "cloudflared is deliberately NOT managed by mise or dotfiles."
-echo "Install it system-wide from Cloudflare's official apt repo"
-echo "(https://pkg.cloudflare.com/ - the standard 'cloudflared' .deb install),"
-echo "or confirm the dpkg-owned /usr/bin/cloudflared already present."
-echo "The user-scope tunnel units expect \$HOME/.local/bin/cloudflared;"
-echo "after the system install, create the sanctioned symlink:"
-echo "  ln -s /usr/local/bin/cloudflared ~/.local/bin/cloudflared"
-echo "/usr/local/bin/cloudflared is the sanctioned global alias for the system binary; keep it."
-echo "dotfiles never upgrades or replaces this binary; upgrades ride the system package manager."
-echo "Mise no longer installs cloudflared (intent; the legacy pin line above is kept for scope)."
 echo ""
 echo "=== Done ==="

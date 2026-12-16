@@ -236,7 +236,7 @@ sqlite = "3.54.1"
 # standalone installer copy, the manifest now owns it)
 "github:kunchenguid/treehouse" = "2.3.0"
 # cloudflared — Cloudflare tunnel CLI (mise registry; replaces setup.sh branch)
-cloudflared = "2025.9.0"
+cloudflared = "2026.12.0"
 # chezmoi — dotfile manager (mise registry; replaces setup.sh branch).
 # SINGLE SOURCE OF TRUTH: the CI structural job ("Install chezmoi") parses this
 # exact pin with `sed -n 's/^chezmoi = "\(.*\)"$/\1/p'`. Bump it here and CI

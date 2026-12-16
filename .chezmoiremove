@@ -64,6 +64,9 @@
 # Retired cross-node staging copy; cross-node config is now owned by selfhost setup.sh.
 .cloudflared/crossnode.yml
 
+# Retired system-scope cloudflared state; user-scope units use ~/.cloudflared.
+/etc/cloudflared/
+
 # Retired: selfhost runbook migrated to phillias/selfhost repo (.agents/skills/selfhost/linkwarden.md) — phillias/dotfiles PR (selfhost skill removal)
 .agents/skills/selfhost
 
