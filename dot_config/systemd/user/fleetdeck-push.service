@@ -1,0 +1,12 @@
+[Unit]
+Description=Fleetdeck v2 health push (self and WARP peer probes)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# FLEETDECK_INGEST_TOKEN is resolved by bws-exec.sh through the shared
+# load-keys.sh BWS loader; it is never embedded in this unit or env file.
+Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=%h/.config/fleetdeck/fleetdeck.env
+ExecStart=%h/.config/opencode/scripts/bws-exec.sh %h/.local/bin/fleetdeck-push-agent.sh

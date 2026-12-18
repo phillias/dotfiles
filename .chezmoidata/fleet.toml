@@ -5,6 +5,11 @@
 [fleet]
     kv_namespace_id = "dee7605dc7c744eda094610fa6d0fb33"
 
+    # Fleetdeck v2 machine ingest uses the workers.dev hostname so it is
+    # independent of the Access-gated browser board hostname.
+    fleetdeck_ingest_url = "https://fleetdeck-v2.phillias.workers.dev"
+    fleetdeck_board_url = "https://fleetdeck-v2.phillias.cc"
+
     # WARP Zero Trust organization name — used by warp-enrollment-check to
     # verify the node is enrolled in the correct team.
     warp_org = "phillias"

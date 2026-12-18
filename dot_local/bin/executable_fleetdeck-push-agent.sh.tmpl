@@ -1,0 +1,105 @@
+#!/bin/sh
+set -eu
+
+# One push of the local health snapshot. The fleetdeck-push.timer supplied by
+# dotfiles invokes this every five minutes; this script deliberately does not
+# install or enable that timer.
+
+: "${FLEET_NODE_ID:?set FLEET_NODE_ID (kali, kalione, oci1, or primary)}"
+: "${FLEETDECK_INGEST_URL:?set FLEETDECK_INGEST_URL, normally the v2 Worker URL}"
+
+if [ -n "${FLEETDECK_INGEST_TOKEN:-}" ]; then
+  ingest_token=$FLEETDECK_INGEST_TOKEN
+elif [ -n "${FLEETDECK_INGEST_TOKEN_FILE:-}" ]; then
+  ingest_token=$(cat "$FLEETDECK_INGEST_TOKEN_FILE")
+else
+  echo "push-agent: set FLEETDECK_INGEST_TOKEN or FLEETDECK_INGEST_TOKEN_FILE" >&2
+  exit 2
+fi
+
+command -v curl >/dev/null 2>&1 || { echo 'push-agent: curl is required' >&2; exit 2; }
+command -v jq >/dev/null 2>&1 || { echo 'push-agent: jq is required' >&2; exit 2; }
+
+fleet_nodes=${FLEET_NODES:-kali,kalione,oci1,primary}
+serve_port=${FLEET_SERVE_PORT:-4096}
+timeout_seconds=${FLEET_PROBE_TIMEOUT_SECONDS:-5}
+now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+probe() {
+  label=$1
+  address=$2
+  url="http://${address}:${serve_port}/healthz"
+  rc=0
+  code=$(curl -s -o /dev/null -m "$timeout_seconds" -w '%{http_code}' "$url" 2>/dev/null) || rc=$?
+  if [ "$rc" -eq 0 ] && [ "$code" -ge 200 ] 2>/dev/null && [ "$code" -lt 400 ] 2>/dev/null; then
+    state=ok
+    detail="http ${code}"
+  elif [ "$rc" -eq 0 ] && { [ "$code" = 401 ] || [ "$code" = 403 ]; }; then
+    state=auth
+    detail="http ${code} auth gate"
+  elif [ "$rc" -eq 0 ] && [ "$code" != 000 ]; then
+    state=http
+    detail="http ${code}"
+  elif [ "$rc" -eq 28 ]; then
+    state=timeout
+    detail="curl timeout"
+  elif [ "$rc" -eq 7 ]; then
+    state=refused
+    detail="connection refused"
+  else
+    state=error
+    detail="curl rc ${rc}"
+  fi
+  jq -cn --arg observer "$FLEET_NODE_ID" --arg target "$label" --arg state "$state" --arg detail "$detail" --argjson code "${code:-0}" \
+    '{observer:$observer,target:$target,state:$state,detail:$detail,code:$code}'
+}
+
+serve_json=$(probe self 127.0.0.1)
+peers_json='{}'
+old_ifs=$IFS
+IFS=,
+for peer in $fleet_nodes; do
+  [ "$peer" = "$FLEET_NODE_ID" ] && continue
+  # mesh-ddns maintains <node>.mesh from the live KV values. Explicit values
+  # are useful for a first run or hosts without dnsmasq; they do not write KV.
+  var_name=$(printf '%s' "$peer" | tr '[:lower:]-' '[:upper:]_')
+  eval "explicit_ip=\${FLEET_MESH_IP_${var_name}:-}"
+  if [ -n "$explicit_ip" ]; then
+    peer_ip=$explicit_ip
+  else
+    peer_ip=$(getent ahostsv4 "${peer}.mesh" 2>/dev/null | awk 'NR == 1 {print $1}') || peer_ip=
+  fi
+  if [ -n "${peer_ip:-}" ]; then
+    result=$(probe "$peer" "$peer_ip")
+  else
+    result=$(jq -cn --arg observer "$FLEET_NODE_ID" --arg target "$peer" \
+      '{observer:$observer,target:$target,state:"error",detail:"mesh address unavailable",code:0}')
+  fi
+  peers_json=$(jq -cn --arg key "$peer" --argjson value "$result" --argjson peers "$peers_json" '$peers + {($key):$value}')
+done
+IFS=$old_ifs
+
+disk_line=$(df -P / | awk 'NR == 2 {gsub(/%/, "", $5); print $5, $4}')
+disk_used=$(printf '%s\n' "$disk_line" | awk '{print $1}')
+disk_free_kib=$(printf '%s\n' "$disk_line" | awk '{print $2}')
+disk_free_pct=$((100 - disk_used))
+if [ "$disk_free_pct" -ge 20 ]; then disk_state=ok
+elif [ "$disk_free_pct" -ge 10 ]; then disk_state=warn
+else disk_state=fail
+fi
+disk_json=$(jq -cn --arg state "$disk_state" --arg detail "${disk_free_pct}% free; ${disk_free_kib} KiB available" \
+  --argjson free_percent "$disk_free_pct" --argjson free_kib "$disk_free_kib" \
+  '{state:$state,detail:$detail,free_percent:$free_percent,free_kib:$free_kib}')
+
+issues_json=${FLEETDECK_ISSUES_JSON:-[]}
+printf '%s' "$issues_json" | jq -e 'if type == "array" then all(.[]; (.url|type == "string")) else false end' >/dev/null
+
+payload=$(jq -cn --arg node "$FLEET_NODE_ID" --arg observed "$now" --argjson serve "$serve_json" \
+  --argjson disk "$disk_json" --argjson peers "$peers_json" --argjson issues "$issues_json" \
+  '{schema_version:1,node:$node,observed_at:$observed,self:{serve:$serve,disk:$disk},peers:$peers,issues:$issues}')
+
+curl -fsS -m 20 -X POST "${FLEETDECK_INGEST_URL%/}/ingest" \
+  -H "Authorization: Bearer ${ingest_token}" \
+  -H 'Content-Type: application/json' \
+  --data-binary "$payload"
+printf '\n'

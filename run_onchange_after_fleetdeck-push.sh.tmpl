@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+
+# Enable the fleetdeck v2 push timer after its sibling service, timer, and
+# runtime config have been rendered. This is separate from mesh-ddns so its
+# cadence and behavior cannot alter the existing KV refresh path.
+if command -v systemctl >/dev/null 2>&1 && [[ -f "$HOME/.config/systemd/user/fleetdeck-push.timer" ]]; then
+    systemctl --user daemon-reload
+    systemctl --user enable --now fleetdeck-push.timer
+fi

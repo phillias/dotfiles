@@ -8,8 +8,10 @@ encryption = "age"
      Falls back to fleet.dnsDomain default for non-fleet hosts. */ -}}
 {{- $dnsDomain := .fleet.dnsDomain }}
 {{- range $name, $node := .fleet.nodes -}}
-{{-   if eq $node.hostname .chezmoi.hostname -}}
+{{-   if eq $node.hostname $.chezmoi.hostname -}}
 {{-     $dnsDomain = regexReplaceAll "^ssh\\." $node.access_host "" -}}
 {{-   end -}}
 {{- end }}
     dnsDomain = "{{ $dnsDomain }}"
+    fleetdeck_ingest_url = "{{ (index .fleet "fleetdeck_ingest_url") | default "https://fleetdeck-v2.phillias.workers.dev" }}"
+    fleetdeck_board_url = "{{ (index .fleet "fleetdeck_board_url") | default "https://fleetdeck-v2.phillias.cc" }}"
