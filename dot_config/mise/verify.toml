@@ -83,6 +83,9 @@ command = "kimi --version"
 [verify."npm:@ast-grep/cli"]
 command = "ast-grep --version"
 
+[verify."npm:zcode-app-cli"]
+command = "zcode --version"
+
 [verify."cargo:difftastic"]
 command = "difft --version"
 
