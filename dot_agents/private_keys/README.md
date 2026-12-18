@@ -69,12 +69,12 @@ sourcing conventions:
    is exported after `exec zsh -l` (or the equivalent zshenv evaluation), every
    harness can read it without per-agent wiring. This shell inheritance is the
    documented primary contract; nothing below bypasses it.
-2. **Per-agent configs consume env vars — provenance stays in the shell
-   export.** e.g. Codex consumes via `env_key = "CF_AI_GATEWAY_TOKEN"` with
-   `shell_environment_policy` `inherit = "all"` in `~/.codex/config.toml`;
-   opencode providers use `{env:CF_AI_GATEWAY_TOKEN}` (post-migration; the old
-   `{file:~/.agents/keys/...}` indirections retired with the key files).
-   Neither pattern reads keystores directly.
+2. **Per-agent configs consume env vars or BWS-rendered literals.** e.g. Codex
+   consumes via `env_key = "CF_AI_GATEWAY_TOKEN"` with `shell_environment_policy`
+   `inherit = "all"` in `~/.codex/config.toml`; opencode provider/MCP keys are
+   rendered directly into `0600` `~/.config/opencode/opencode.json` from BWS via
+   chezmoi `bitwardenSecrets` (`dot_config/opencode/private_opencode.json.tmpl`),
+   while `opencode-serve` also harvests `CF_AI_GATEWAY_TOKEN` from the login env.
 3. **Skills follow the same single-source pattern** at `~/.agents/skills`:
    per-agent harnesses source them via **symlink farms**, e.g.
    `~/.claude/skills/<name> -> ../../.agents/skills/<name>`; other harnesses do

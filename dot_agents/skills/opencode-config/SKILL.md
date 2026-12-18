@@ -49,7 +49,7 @@ Provider/model facts (stack, gateway routing, BYOK, pricing, quotas, quirks) are
 ## Maintenance
 
 - **Edit config** → `chezmoi diff` → `chezmoi re-add` → commit via `/dotfiles` (or drift-PR gate for chains).
-- **Add API key** → key file → `{env:VAR}` match in opencode.json → shell profiles → `chezmoi add --encrypt`.
+- **Add API key** → create secret in Bitwarden Secrets Manager (`bws`) → reference its secret ID via `bitwardenSecrets` in `dot_config/opencode/private_opencode.json.tmpl` → `chezmoi apply`.
 - **Add MCP** → opencode.json `mcp` → re-add → commit.
 - **Chain edits** flow through `bin/fm-drift-pr.sh` (DRIFT gate = captain approval), never direct master writes.
 
