@@ -8,7 +8,7 @@ encryption = "age"
      Falls back to fleet.dnsDomain default for non-fleet hosts. */ -}}
 {{- $dnsDomain := .fleet.dnsDomain }}
 {{- range $name, $node := .fleet.nodes -}}
-{{-   if eq $node.hostname .chezmoi.hostname -}}
+{{-   if eq $node.hostname $.chezmoi.hostname -}}
 {{-     $dnsDomain = regexReplaceAll "^ssh\\." $node.access_host "" -}}
 {{-   end -}}
 {{- end }}
