@@ -27,7 +27,7 @@ Non-interactive: `dot_zshenv` exports `$HOME/.local/bin` before mise shims (`$HO
 
 Documented but NOT created: `.cheapestinference-key`, `.cheaperinference-key`, `.hetzner-key`, `.pokee-key` (POKEE_API_KEY — pokee provider dormant until a key exists).
 
-`oc` alias loads all `.*-key` files into the environment at shell start. Shell profiles export the matching `{env:VAR}` references used by opencode.json provider `options`.
+Provider keys in `dot_config/opencode/private_opencode.json.tmpl` are resolved directly from Bitwarden Secrets Manager at chezmoi render time via `bitwardenSecrets` (target rendered `0600` to `~/.config/opencode/opencode.json`).
 
 ## Firstmate runtime
 
@@ -43,4 +43,4 @@ Documented but NOT created: `.cheapestinference-key`, `.cheaperinference-key`, `
 
 ## MCP servers (global)
 
-context7 (mcp.context7.com/mcp) · grep_app (mcp.grep.app) · websearch (mcp.exa.ai, x-api-key `{env:EXA_API_KEY}`) · mcp_everything (npx @modelcontextprotocol/server-everything). Optional (in opencode.json directly): netdata-bylocalhost, chrome-devtools, google-workspace, google-tasks-calendar.
+context7 (mcp.context7.com/mcp) · grep_app (mcp.grep.app) · websearch (mcp.exa.ai, x-api-key rendered from BWS via `bitwardenSecrets`) · mcp_everything (npx @modelcontextprotocol/server-everything). Optional (in opencode.json directly): netdata-bylocalhost, chrome-devtools, google-workspace, google-tasks-calendar.

@@ -11,14 +11,23 @@ chezmoi doctor || echo "note: chezmoi doctor reported issues above — review, n
 echo "== render all .tmpl (syntax + data check)"
 mkdir -p /tmp/opencode
 while IFS= read -r -d '' f; do
-  if ! chezmoi execute-template < "$f" > /dev/null 2> /tmp/opencode/tmpl.err; then
+  if [[ "$f" == *.json.tmpl ]]; then
+    if ! rendered="$(chezmoi execute-template < "$f" 2> /tmp/opencode/tmpl.err)"; then
+      echo "FAIL: $f: $(cat /tmp/opencode/tmpl.err)"
+      fail=1
+    elif ! printf '%s\n' "$rendered" | jq empty 2> /tmp/opencode/jq.err; then
+      echo "FAIL: invalid rendered JSON: $f: $(cat /tmp/opencode/jq.err)"
+      fail=1
+    fi
+    unset rendered
+  elif ! chezmoi execute-template < "$f" > /dev/null 2> /tmp/opencode/tmpl.err; then
     echo "FAIL: $f: $(cat /tmp/opencode/tmpl.err)"
     fail=1
   fi
 done < <(find . -name '*.tmpl' -not -path './.git/*' -print0)
 
 echo "== JSON parse"
-for j in dot_config/opencode/opencode.json dot_config/opencode/dispatch-rules.json; do
+for j in dot_config/opencode/dispatch-rules.json; do
   [ -f "$j" ] || continue
   if ! jq empty "$j" 2> /tmp/opencode/jq.err; then
     echo "FAIL: invalid JSON: $j: $(cat /tmp/opencode/jq.err)"

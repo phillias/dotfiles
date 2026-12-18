@@ -1,3 +1,20 @@
+{{/* Provider secrets resolved live from Bitwarden Secrets Manager at render
+     time (chezmoi bitwardenSecrets, bws 2.x). Secret IDs below are
+     phillias-project vault keys with env-shaped names; values never live in
+     this repo. Requires BWS_ACCESS_TOKEN (via ~/.profile load-keys.sh) and
+     bws on PATH at apply time. */}}
+{{- $cfAiGw := (bitwardenSecrets "9e1c2e8b-d3fd-429b-9568-b4e70131dad7").value -}}
+{{- $aiGw := (bitwardenSecrets "85f7d90f-4798-46dc-9031-b4e701327ae9").value -}}
+{{- $mistral := (bitwardenSecrets "839e22d9-4b9f-4b55-b0b6-b4e701328756").value -}}
+{{- $samba := (bitwardenSecrets "1374f9a5-f583-4a9c-9bbb-b4e70132823c").value -}}
+{{- $together := (bitwardenSecrets "ef560605-9353-4d6f-b5da-b4e70131e600").value -}}
+{{- $hf := (bitwardenSecrets "e9fb96e7-8348-463f-a31f-b4e701328c7f").value -}}
+{{- $agnes := (bitwardenSecrets "6026429b-f3ab-4fe2-af9b-b4e70131ed73").value -}}
+{{- $baseten := (bitwardenSecrets "5e9a53df-6066-4626-849d-b4e70132925d").value -}}
+{{- $intern := (bitwardenSecrets "9d6b4227-37fb-47fc-804c-b4e70132eae8").value -}}
+{{- $groq := (bitwardenSecrets "5c5316f8-8eca-48bc-95df-b4e701328b62").value -}}
+{{- $zhipu := (bitwardenSecrets "f992a8c1-8b18-4af9-99cb-b4ed01554d50").value -}}
+{{- $exa := (bitwardenSecrets "5258bc63-6d31-441c-b19a-b4e70132f13a").value -}}
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "CfAiGw/dynamic/TUI",
@@ -14,7 +31,7 @@
       "name": "CfAiGw",
       "options": {
         "baseURL": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/compat",
-        "apiKey": "{env:CF_AI_GATEWAY_TOKEN}",
+        "apiKey": "{{ $cfAiGw }}",
         "headers": {
           "cf-aig-gateway-id": "opencode",
           "cf-aig-metadata": "{\"harness\":\"opencode\",\"host\":\"{{ .chezmoi.hostname }}\",\"agent\":\"primary\"}"
@@ -32,7 +49,7 @@
       "name": "vercel",
       "options": {
         "baseURL": "https://ai-gateway.vercel.sh/v1",
-        "apiKey": "{env:AI_GATEWAY_API_KEY}"
+        "apiKey": "{{ $aiGw }}"
       },
       "models": {
         "router/tui": { "name": "TUI (Vercel AI GW fallback)" },
@@ -44,7 +61,7 @@
       "name": "OpenRouter (AI Gateway)",
       "options": {
         "baseURL": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/openrouter/v1",
-        "apiKey": "{env:CF_AI_GATEWAY_TOKEN}",
+        "apiKey": "{{ $cfAiGw }}",
         "headers": {
           "cf-aig-gateway-id": "opencode",
           "cf-aig-metadata": "{\"harness\":\"opencode\",\"host\":\"{{ .chezmoi.hostname }}\",\"agent\":\"primary\"}"
@@ -178,7 +195,7 @@
       "name": "Cerebras",
       "options": {
         "baseURL": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/cerebras/v1",
-        "apiKey": "{env:CF_AI_GATEWAY_TOKEN}",
+        "apiKey": "{{ $cfAiGw }}",
         "headers": {
           "cf-aig-gateway-id": "opencode"
         }
@@ -206,7 +223,7 @@
       "npm": "@ai-sdk/mistral",
       "name": "Mistral",
       "options": {
-        "apiKey": "{env:MISTRAL_API_KEY}"
+        "apiKey": "{{ $mistral }}"
       },
       "models": {
         "mistral-large-latest": {
@@ -224,7 +241,7 @@
       "name": "SambaNova",
       "options": {
         "baseURL": "https://api.sambanova.ai/v1",
-        "apiKey": "{env:SAMBANOVA_API_KEY}"
+        "apiKey": "{{ $samba }}"
       },
       "models": {
         "Meta-Llama-3.3-70B-Instruct": {
@@ -241,7 +258,7 @@
       "npm": "@ai-sdk/google",
       "name": "Google",
       "options": {
-        "apiKey": "{env:CF_AI_GATEWAY_TOKEN}",
+        "apiKey": "{{ $cfAiGw }}",
         "baseURL": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/google-ai-studio/v1beta",
         "headers": {
           "cf-aig-gateway-id": "opencode"
@@ -263,7 +280,7 @@
       "name": "Together",
       "options": {
         "baseURL": "https://api.together.xyz/v1",
-        "apiKey": "{env:TOGETHER_API_KEY}"
+        "apiKey": "{{ $together }}"
       },
       "models": {
         "deepseek-ai/DeepSeek-R1": {
@@ -330,7 +347,7 @@
       "name": "HuggingFace",
       "options": {
         "baseURL": "https://router.huggingface.co/v1",
-        "apiKey": "{env:HF_API_KEY}"
+        "apiKey": "{{ $hf }}"
       },
       "models": {
         "openai/gpt-oss-120b": {
@@ -412,7 +429,7 @@
       "name": "OpenCode Zen (AI Gateway)",
       "options": {
         "baseURL": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/custom-opencode-zen/v1",
-        "apiKey": "{env:CF_AI_GATEWAY_TOKEN}",
+        "apiKey": "{{ $cfAiGw }}",
         "headers": {
           "cf-aig-gateway-id": "opencode",
           "cf-aig-metadata": "{\"harness\":\"opencode\",\"host\":\"{{ .chezmoi.hostname }}\",\"agent\":\"primary\"}"
@@ -777,8 +794,8 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "Cloudflare Workers AI",
       "options": {
-        "baseURL": "https://api.cloudflare.com/client/v4/accounts/{env:CLOUDFLARE_ACCOUNT_ID}/ai/v1",
-        "apiKey": "{env:CF_AI_GATEWAY_TOKEN}",
+        "baseURL": "https://api.cloudflare.com/client/v4/accounts/a7fa198dd5b359a187c671064fe6b36e/ai/v1",
+        "apiKey": "{{ $cfAiGw }}",
         "headers": {
           "cf-aig-gateway-id": "opencode",
           "cf-aig-metadata": "{\"harness\":\"opencode\",\"host\":\"{{ .chezmoi.hostname }}\",\"agent\":\"primary\"}"
@@ -920,7 +937,7 @@
       "name": "Agnes AI",
       "options": {
         "baseURL": "https://apihub.agnes-ai.com/v1",
-        "apiKey": "{env:AGNES_API_KEY}"
+        "apiKey": "{{ $agnes }}"
       },
       "models": {
         "agnes-1.5-flash": {
@@ -970,7 +987,7 @@
       "name": "Command Code (GOAT, AI Gateway)",
       "options": {
         "baseURL": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/custom-commandcode/v1",
-        "apiKey": "{env:CF_AI_GATEWAY_TOKEN}",
+        "apiKey": "{{ $cfAiGw }}",
         "headers": {
           "cf-aig-gateway-id": "opencode",
           "cf-aig-metadata": "{\"harness\":\"opencode\",\"host\":\"{{ .chezmoi.hostname }}\",\"agent\":\"primary\"}"
@@ -1256,7 +1273,7 @@
       "name": "NVIDIA NIM",
       "options": {
         "baseURL": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/custom-nvidia-nim/v1",
-        "apiKey": "{env:CF_AI_GATEWAY_TOKEN}",
+        "apiKey": "{{ $cfAiGw }}",
         "headers": {
           "cf-aig-gateway-id": "opencode"
         }
@@ -1373,7 +1390,7 @@
       "name": "Baseten",
       "options": {
         "baseURL": "https://inference.baseten.co/v1",
-        "apiKey": "{env:BASETEN_API_KEY}"
+        "apiKey": "{{ $baseten }}"
       },
       "models": {
         "openai/gpt-oss-120b": {
@@ -1447,7 +1464,7 @@
       "name": "InternLM",
       "options": {
         "baseURL": "https://chat.intern-ai.org.cn/api/v1",
-        "apiKey": "{env:INTERN_API_KEY}"
+        "apiKey": "{{ $intern }}"
       },
       "models": {
         "intern-s2-preview-397b": {
@@ -1465,7 +1482,7 @@
       "name": "Groq",
       "options": {
         "baseURL": "https://api.groq.com/openai/v1",
-        "apiKey": "{env:GROQ_API_KEY}"
+        "apiKey": "{{ $groq }}"
       },
       "models": {
         "llama-3.3-70b-versatile": {
@@ -1507,7 +1524,7 @@
       "name": "Pokee AI",
       "options": {
         "baseURL": "https://api.pokee.ai/v1",
-        "apiKey": "{env:POKEE_API_KEY}"
+        "apiKey": ""
       },
       "models": {
         "pokee-isaac": {
@@ -1529,7 +1546,7 @@
       "name": "Z.AI Coding Plan",
       "options": {
         "baseURL": "https://api.z.ai/api/coding/paas/v4",
-        "apiKey": "{env:ZHIPU_API_KEY_PLAN}"
+        "apiKey": "{{ $zhipu }}"
       },
       "models": {
         "glm-5.3": {
@@ -1555,7 +1572,7 @@
       "name": "Z.AI Standard API (AI Gateway)",
       "options": {
         "baseURL": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/custom-zai-std/paas/v4",
-        "apiKey": "{env:CF_AI_GATEWAY_TOKEN}",
+        "apiKey": "{{ $cfAiGw }}",
         "headers": {
           "cf-aig-gateway-id": "opencode",
           "cf-aig-metadata": "{\"harness\":\"opencode\",\"host\":\"{{ .chezmoi.hostname }}\",\"agent\":\"primary\"}"
@@ -1593,7 +1610,7 @@
       "name": "Phoenix Grove Systems (AI Gateway)",
       "options": {
         "baseURL": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/custom-phoenixgrove/v1",
-        "apiKey": "{env:CF_AI_GATEWAY_TOKEN}",
+        "apiKey": "{{ $cfAiGw }}",
         "headers": {
           "cf-aig-gateway-id": "opencode",
           "cf-aig-metadata": "{\"harness\":\"opencode\",\"host\":\"{{ .chezmoi.hostname }}\",\"agent\":\"primary\"}"
@@ -1639,7 +1656,7 @@
       "name": "OpenCode Go (Subsidized Pool)",
       "options": {
         "baseURL": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/custom-opencode-go/v1",
-        "apiKey": "{env:CF_AI_GATEWAY_TOKEN}",
+        "apiKey": "{{ $cfAiGw }}",
         "headers": {
           "cf-aig-gateway-id": "opencode",
           "x-opencode-session": "opencode-fleet-{{ .chezmoi.hostname }}",
@@ -1695,7 +1712,7 @@
       "url": "https://mcp.exa.ai/mcp",
       "oauth": false,
       "headers": {
-        "x-api-key": "{env:EXA_API_KEY}"
+        "x-api-key": "{{ $exa }}"
       }
     },
     "co-invest": {
@@ -1712,12 +1729,12 @@
     "opencode-ntfy.sh",
     "opencode-log-sanitizer",
     "envsitter-guard",
-    "{env:HOME}/.local/share/mise/installs/npm-tarquinen-opencode-dcp/3.1.15/lib/node_modules/@tarquinen/opencode-dcp",
-    "{env:HOME}/.local/share/mise/installs/npm-opencode-ntfy-sh/1.1.0/lib/node_modules/opencode-ntfy.sh",
-    "{env:HOME}/.local/share/mise/installs/npm-opencode-log-sanitizer/1.3.0/lib/node_modules/opencode-log-sanitizer",
-    "{env:HOME}/.local/share/mise/installs/npm-envsitter-guard/latest/lib/node_modules/envsitter-guard",
-    "{env:HOME}/.local/share/mise/installs/npm-opencode-telemetry/0.1.19/lib/node_modules/opencode-telemetry",
-    "{env:HOME}/.local/share/mise/installs/npm-opencode-models-discovery/1.5.5/lib/node_modules/opencode-models-discovery",
+    "{{ env "HOME" }}/.local/share/mise/installs/npm-tarquinen-opencode-dcp/3.1.15/lib/node_modules/@tarquinen/opencode-dcp",
+    "{{ env "HOME" }}/.local/share/mise/installs/npm-opencode-ntfy-sh/1.1.0/lib/node_modules/opencode-ntfy.sh",
+    "{{ env "HOME" }}/.local/share/mise/installs/npm-opencode-log-sanitizer/1.3.0/lib/node_modules/opencode-log-sanitizer",
+    "{{ env "HOME" }}/.local/share/mise/installs/npm-envsitter-guard/latest/lib/node_modules/envsitter-guard",
+    "{{ env "HOME" }}/.local/share/mise/installs/npm-opencode-telemetry/0.1.19/lib/node_modules/opencode-telemetry",
+    "{{ env "HOME" }}/.local/share/mise/installs/npm-opencode-models-discovery/1.5.5/lib/node_modules/opencode-models-discovery",
     "opencode-telemetry"
   ],
   "instructions": [

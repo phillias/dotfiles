@@ -707,7 +707,7 @@ DYNAMIC-route caveat: model nodes naming bare custom-provider names
   `cf-aig-gateway-id` header, and model keys `dynamic/TUI|dynamic/high|dynamic/pr-gate|dynamic/vision`.
 - pi (`~/.pi/fallback-chains.json`): `default` ⇒ single `CfAiGw/dynamic/TUI`;
   `gate` ⇒ single `CfAiGw/dynamic/pr-gate`.
-- opencode (`dot_config/opencode/opencode.json`): provider `CfAiGw`
+- opencode (`dot_config/opencode/private_opencode.json.tmpl`): provider `CfAiGw`
   with the four dynamic-route model keys; top-level `model` = `CfAiGw/dynamic/TUI`;
   agent/category chains unchanged (fallback jsonc tail unchanged).
 
@@ -1056,7 +1056,7 @@ shipped `dynamic-audit.timer` systemd user timer — see Usage below.)
 **Why the tests exist:**
 
 1. `config-drift` checks that the catalog's purpose routes are present in
-   `dot_config/opencode/opencode.json` and `~/.pi/agent/models.json` (the pi
+   `dot_config/opencode/private_opencode.json.tmpl` and `~/.pi/agent/models.json` (the pi
    file stores CfAiGw models as an array of `{id,name}`; harness-specific extra
    routes are allowed), and that the `default`/`gate` chain entries in
    `~/.pi/fallback-chains.json` still reference the purpose list. Catches
