@@ -226,6 +226,15 @@ if [ "${#rendered_units[@]}" -gt 0 ]; then
         fail=1
       fi
     done < <(grep -oE "%h/[^[:space:]\\\"]+" "$unit" | grep -F '/.local/bin/' || true)
+    while IFS= read -r reference; do
+      [ -n "$reference" ] || continue
+      target="${reference/#%h/$dest}"
+      if [ ! -x "$target" ]; then
+        mkdir -p "$(dirname "$target")"
+        touch "$target"
+        chmod +x "$target"
+      fi
+    done < <(grep -oE "%h/[^[:space:]\\\"]+" "$unit" || true)
     if ! HOME="$dest" systemd-analyze verify --user "$unit"; then
       echo "FAIL: systemd-analyze verify failed: $unit"
       fail=1
