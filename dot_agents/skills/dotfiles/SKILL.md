@@ -219,7 +219,7 @@ The preferred path (no-mistakes) opens the PR and owns branch cleanup and merge 
 
 naming[4]{target,source}:
   ~/.bashrc,dot_bashrc
-  ~/.config/opencode/opencode.json,dot_config/opencode/opencode.json
+  ~/.config/opencode/opencode.json,dot_config/opencode/private_opencode.json.tmpl
   ~/.config/opencode/.cloudflare-key (encrypted),dot_config/opencode/encrypted_dot_cloudflare-key.age
   ~/.ssh/id_ed25519 (encrypted),dot_ssh/encrypted_private_id_ed25519.age
 

@@ -151,4 +151,4 @@ Personal use only.
 
 ## Validation
 
-Run `scripts/validate.sh` before shipping dotfiles changes (wired for the no-mistakes test/lint steps): renders every `.tmpl`, parses `opencode.json` and `dispatch-rules.json`, prints `chezmoi doctor` informationally.
+Run `scripts/validate.sh` before shipping dotfiles changes (wired for the no-mistakes test/lint steps): renders every `.tmpl` (validating `.json.tmpl` structure) and parses `dispatch-rules.json`, prints `chezmoi doctor` informationally.
