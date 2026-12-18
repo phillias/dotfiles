@@ -13,3 +13,5 @@ encryption = "age"
 {{-   end -}}
 {{- end }}
     dnsDomain = "{{ $dnsDomain }}"
+    fleetdeck_ingest_url = "{{ (index .fleet "fleetdeck_ingest_url") | default "https://fleetdeck-v2.phillias.workers.dev" }}"
+    fleetdeck_board_url = "{{ (index .fleet "fleetdeck_board_url") | default "https://fleetdeck-v2.phillias.cc" }}"

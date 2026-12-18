@@ -28,6 +28,7 @@ an administrator's laptop.
 | Unit | Purpose |
 |---|---|
 | `opencode-serve.service` | `opencode serve --port 4096 --hostname 0.0.0.0`, rooted at `~/firstmate` for hosted sessions and using the shared `~/.config/opencode` config tree plus the serve-only `~/.config/opencode/opencode-serve.json` `OPENCODE_CONFIG` overlay; EnvironmentFile reads `~/.config/opencode/opencode-serve.env` (OPENCODE_SERVER_PASSWORD etc.) — rendered by chezmoi template `private_opencode-serve.env.tmpl`, age-decrypting each secret from its own age file (serve password in `.chezmoitemplates/opencode-serve-password.age`) |
+| `fleetdeck-push.service` + `fleetdeck-push.timer` | Every five minutes, pushes the fleetdeck v2 self-check, root disk status, and WARP peer-probe matrix to the Access-independent Worker ingest endpoint. BWS token resolution and payload details are documented in [`docs/fleetdeck-v2.md`](../../../../docs/fleetdeck-v2.md). |
 
 The four `opencode-tunnel-{primary,kali,kalione,oci1}.service` autossh units
 are no longer shipped. `run_fleet-tunnels.sh` (runs on every `chezmoi apply`)
