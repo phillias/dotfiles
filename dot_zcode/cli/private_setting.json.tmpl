@@ -1,0 +1,106 @@
+{{- /*
+  chezmoi owns ~/.zcode/cli/setting.json. The structure mirrors the
+  4.2.1-55 installed defaults exactly; only the decoration pins under
+  ui diverge from the auto-generated live file:
+
+  - ui.notifications.method: "off" (live default "auto") — suppresses
+    OSC9/bel/native notification bells that firstmate's composer-delivery
+    check can misread. Valid values: osc9|bel|native|off (falls back to
+    auto when unset).
+  - ui.notifications.condition: "unfocused" — only fire when the TUI is
+    not focused (harmless when method is off; documents intent).
+  - ui.theme/tuiMode/toolCallStyle/quotaStatusline/copyOnSelect are
+    pinned to their defaults so a zcode runtime rewrite cannot drift them.
+
+  Documented limitation (no switch exists in 4.2.1-55):
+  zcode exposes no config key for its planning hint, statusline, or
+  keybinding hints (verified against the TUI bundle and CONFIGURATION.md).
+  Like agy in PR 773, we pin what exists and note the rest.
+*/ -}}
+{
+  "modelStream": {
+    "idleTimeoutMs": 60000
+  },
+  "permission": {
+    "mode": "build",
+    "allowedTools": [],
+    "disallowedTools": [],
+    "autoApproveHighRisk": false,
+    "allowMediumRiskInAuto": false
+  },
+  "storage": {
+    "dir": "~/.zcode",
+    "sessionDbPath": "~/.zcode/cli/db/db.sqlite"
+  },
+  "network": {
+    "timeout": 180000
+  },
+  "features": {
+    "compact": true,
+    "rewind": true,
+    "subagent": true,
+    "skill": true,
+    "mcp": true
+  },
+  "subagents": {
+    "autoBackgroundMs": 1000
+  },
+  "memory": {
+    "autoConsolidate": true,
+    "summaryMaxBytes": 8192
+  },
+  "mcp": {
+    "servers": {}
+  },
+  "plugins": {
+    "enabled": true,
+    "dirs": [],
+    "enabledPlugins": {},
+    "options": {},
+    "suppressedBuiltins": []
+  },
+  "skills": {
+    "enabled": true,
+    "includeInstructions": true,
+    "metadataBudget": 20000,
+    "roots": []
+  },
+  "skill": {},
+  "command": {},
+  "logging": {
+    "level": "info",
+    "format": "text"
+  },
+  "ui": {
+    "theme": "auto",
+    "tuiMode": "regular",
+    "toolCallStyle": "regular",
+    "quotaStatusline": false,
+    "copyOnSelect": true,
+    "notifications": {
+      "method": "off",
+      "condition": "unfocused"
+    }
+  },
+  "toolConcurrency": {
+    "maxConcurrency": 10
+  },
+  "modelAnomalyGuard": {
+    "repeatedToolCallWarningThreshold": 3,
+    "maxBudgetWarningsPerTurn": 3
+  },
+  "hooks": {
+    "enabled": false,
+    "timeoutMs": 60000,
+    "maxOutputBytes": 32768,
+    "events": {
+      "SessionStart": [],
+      "UserPromptSubmit": [],
+      "PreToolUse": [],
+      "PermissionRequest": [],
+      "PostToolUse": [],
+      "PostToolUseFailure": [],
+      "Stop": []
+    }
+  }
+}
