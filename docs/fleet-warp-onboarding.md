@@ -354,7 +354,7 @@ status.
 
 The autossh tunnel layer is **retired**: WARP Mesh is the primary inter-node
 transport. The `opencode-tunnel-<node>.service` units are no longer shipped,
-and `run_fleet-tunnels.sh` disables and removes any that are still deployed on
+and `run_fleet-opencode.sh` disables and removes any that are still deployed on
 the next `chezmoi apply` (including the automatic `chezmoi-sync-cron` run).
 Before that apply, migrate any existing `localhost:14001`–`localhost:14004`
 entries in `FLEET_CHAT_NODES` or `~/.config/opencode/fleet-chat.nodes` to the
@@ -373,7 +373,7 @@ sudo iptables -S INPUT | grep 4096  # on the node: fleet firewall hook applied
 ```
 
 Restoring the tunnels is a dotfiles revert of the retirement change (units,
-their `.chezmoiignore` self-ignores, and the `run_fleet-tunnels.sh`
+their `.chezmoiignore` self-ignores, and the `run_fleet-opencode.sh`
 enablement), not a per-host procedure.
 
 ## Out of scope for this runbook
