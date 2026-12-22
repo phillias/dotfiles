@@ -4,7 +4,7 @@ Chezmoi-managed dotfiles that drive a **standardized AI-agent environment** acro
 
 ## Why
 
-Remote headless servers need consistent, reproducible environments for AI coding agents. This repo ensures opencode, omp, pi, and their subagents all behave identically regardless of which box you SSH into — same models, same skills, same secrets, same supervision.
+Remote headless servers need consistent, reproducible environments for AI coding agents. This repo ensures opencode, pi, and their subagents all behave identically regardless of which box you SSH into — same models, same skills, same secrets, same supervision.
 
 ## Architecture
 
@@ -21,7 +21,6 @@ flowchart TD
 
         subgraph AGENTS["Agent Ecosystem"]
             OC["OpenCode<br/>Primary TUI agent"]
-            OMP["Oh My Posh<br/>Agent extensions"]
             P["Pi<br/>Agent runtime"]
             H["Herdr<br/>Session manager"]
         end
@@ -44,13 +43,11 @@ flowchart TD
     M --> C
 
     C --> OC
-    C --> OMP
     C --> P
     C --> H
 
     OC --> SK
     OC --> SEC
-    OMP --> SK
     P --> SEC
 
     FM --> NM
@@ -93,7 +90,7 @@ From the laptop: `et -u ubuntu et-oci1` (the `et-oci1` alias in `dot_ssh/private
 | Category | Components |
 |----------|-----------|
 | **Shell** | zsh, bash, tmux, screen, git |
-| **Agent Runtime** | OpenCode (50+ subagents, themes), Pi, Oh My Posh extensions, Herdr |
+| **Agent Runtime** | OpenCode (50+ subagents, themes), Pi, Herdr |
 | **Agent Skills** | 60+ synced skills (CE suite, AXI tools, Cloudflare, debugging, design) |
 | **Secrets** | All provider keys age-encrypted (Google, Cloudflare, Composio, Telegram, etc.) |
 | **Systemd** | fleetdeck v2 health push, catalog drift, self-improvement, telemetry, Cloudflare tunnel; hermes-managed units external (honcho scheduler retired) |
