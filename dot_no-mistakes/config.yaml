@@ -173,14 +173,20 @@ agent_config:
 # than hacking around it. Claude's `--setting-sources user` knob
 # (agent_args_override) covers the gate-lane neutralization boundary for
 # the reviewer role.
+# (2026-12-22, captain) Fixer returns to codex `gpt-5.6-luna` at medium
+# effort (native OpenAI route via ChatGPT sign-in; model/effort ride
+# agent_config.codex, auth rides agent_args_override.codex). SUPERSEDES
+# the 2026-12-14 antigravity/gemini-4-neon fixer lane and the 2026-11-28
+# pi fixer lane; restores the 2026-11-05 "fixer rides gpt-5.6-luna at
+# medium effort" convention as the durable tracked source so the sync cron
+# no longer clobbers a hand-applied live choice.
 review_agents:
   reviewer:
     agent: claude
     model: sonnet
   fixer:
-    agent: antigravity
-    # (2026-12-14 repair) agent 'gemini' invalid on v1.84.0; antigravity is
-    # the Gemini CLI adapter. Model rides agent_args_override (below).
+    agent: codex
+    model: gpt-5.6-luna
 
 # (2026-11-03, captain) Reviewer relaxed: after codex reset 2026-11-04T23:01Z the
 # reviewer returns to codex gpt-6-astra at effort MEDIUM (effort is the burn
@@ -390,12 +396,8 @@ log_level: info
 # hallucinations. Appending text does not pin a model, so it does not touch
 # the agent_config/review_agents model separation noted 2026-09-14 above.
 agent_args_override:
-  # (2026-12-14 repair) antigravity (Gemini CLI adapter) fixer model pin;
-  # gemini CLI's own --list-models does not list neon yet - report as a
-  # finding rather than hacking around it if rejected at push time.
-  antigravity:
-    - "--model"
-    - "gemini-4-neon"
+  # SUPERSEDED 2026-12-22 (captain): the antigravity/gemini-4-neon fixer
+  # model pin is removed with the fixer lane's return to codex gpt-5.6-luna.
   # (2026-10-19) Select native ChatGPT auth explicitly and keep interactive
   # user profiles/hooks out of pipeline invocations. Auth still comes from
   # CODEX_HOME; both exec and exec resume support --ignore-user-config.
