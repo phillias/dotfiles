@@ -123,14 +123,6 @@ gh = "2.100.0"
 # gitleaks — deterministic secret-leak gate for the dotfiles repo
 # (scripts/validate.sh), default ruleset; equality-only pin.
 "github:gitleaks/gitleaks" = "8.30.1"
- # @oh-my-pi/pi-coding-agent dropped: the manifest pin (17.3.1) ships NO `pi` shim.
- # The working `pi` is @earendil-works/pi-coding-agent@0.84.2, pinned in this manifest.
- # 2026-11-07: re-added at 18.x for the OMP harness — the package ships the `omp`
- # binary (not `pi`), so it coexists with the @earendil-works `pi` pin without
- # shadowing it. Verified firstmate harness (primary + secondmate).
- # 18.13.2 is the newest release whose engines.bun (>=1.3.14) matches the bun pin
- # below; 18.13.3+ requires bun >= 1.4.4 — bump bun first, then omp.
- "npm:@oh-my-pi/pi-coding-agent" = "18.13.2"
  # Broadened manifest — npm-global CLIs consolidated under mise (npm.shell_out path).
 "npm:@ast-grep/cli" = "0.43.0"
 # ripgrep (rg) — search runtime dependency of the mem CLI (axi-memory store
