@@ -85,9 +85,7 @@ cross-provider hops already handle whole-gateway outages (CF → Vercel).
   model is set to `gpt-5.6-luna` (direct model, not a chain).
 - Reviewer rides `review_agents.reviewer` on the `claude` harness with model
   `sonnet` (the claude CLI alias, direct model); fixer rides
-  `review_agents.fixer.agent: antigravity` with model `gemini-4-neon` pinned
-  via `agent_args_override.antigravity` (the `gemini` agent name is invalid
-  on no-mistakes v1.84.0; `antigravity` is the Gemini CLI adapter).
+  `review_agents.fixer` on `codex` with model `gpt-5.6-luna`.
 - Generic steps (document, lint, rebase-repair, PR drafting) ride the global
   agent with the generic `agent_timeout` (model `gpt-5.6-luna`).
 
