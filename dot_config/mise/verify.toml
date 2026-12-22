@@ -51,9 +51,6 @@ command = "agy --version"
 [verify."npm:@anthropic-ai/claude-code"]
 command = "claude --version"
 
-[verify."npm:@oh-my-pi/pi-coding-agent"]
-command = "omp --version"
-
 # pi-coding-agent: see manual verification gate section below (auto_prune=false)
 
 [verify."npm:@masculinecache/mem-axi"]
