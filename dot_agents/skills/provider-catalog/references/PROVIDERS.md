@@ -12,7 +12,7 @@ The historical "Lead PGS free band → paid-first through zen → go → GOAT �
 
 Reasoning effort stays low for targeted, well-understood work (e.g. no-mistakes review/fix steps); high reasoning is reserved for ambiguous investigation or design.
 
-**no-mistakes configuration (deterministic):** the global agent is set to `codex` in `~/.no-mistakes/config.yaml` (tracked here as `dot_no-mistakes/config.yaml`). Generic steps use `agent_config.codex.model: gpt-5.6-luna`, while the reviewer rides `review_agents.reviewer` on the `claude` harness with model `sonnet` (the claude CLI alias) and the fixer rides `review_agents.fixer.agent: antigravity` with model `gemini-4-neon` pinned via `agent_args_override.antigravity` (the `gemini` agent name is invalid on no-mistakes v1.84.0; `antigravity` is the Gemini CLI adapter). All models are direct models, not chains. The pin for the reviewer model moved out of `agent_args_override` on 2026-09-14: native argv always wins over the same knob, which previously nullified the reviewer pin (see the config's prose).
+**no-mistakes configuration (deterministic):** the global agent is set to `codex` in `~/.no-mistakes/config.yaml` (tracked here as `dot_no-mistakes/config.yaml`). Generic steps use `agent_config.codex.model: gpt-5.6-luna`, while the reviewer rides `review_agents.reviewer` on the `claude` harness with model `sonnet` (the claude CLI alias) and the fixer rides `review_agents.fixer` on `codex` with model `gpt-5.6-luna`. All models are direct models, not chains. The pin for the reviewer model moved out of `agent_args_override` on 2026-09-14: native argv always wins over the same knob, which previously nullified the reviewer pin (see the config's prose).
 
 ## Cheapest-qualified-lane dispatch rule (spawn selection)
 
