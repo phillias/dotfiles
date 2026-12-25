@@ -201,7 +201,7 @@ opencode = "1.19.0"
 # chezmoi apply (mise-sync installs; `latest` alias re-points) -> restart
 # daemons holding old binaries. Never in-tool self-updaters; never pin
 # versioned install dirs.
-"github:herdrdev/herdr" = "0.9.3"
+"github:herdrdev/herdr" = "0.9.5"
 # herdr plugin deps (captain directive 2026-10-12): lazydocker TUI for
 # sudoeren/herdr-lazydocker; lazysql table toggle for baeroe/herdr-lazysql
 # (go: backend, built by the pinned go toolchain above); memex transcript
