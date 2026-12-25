@@ -32,6 +32,18 @@ both when adding a key.
 
 Committing agents set `GIT_AUTHOR_NAME`/`GIT_COMMITTER_NAME` to `<model>@<hostname -s>` at commit time (the static `dot_gitconfig.tmpl` default cannot know the model).
 
+## GitHub account identity (masculinecache repos)
+
+Every GitHub operation on a `masculinecache/*` repository (push, PR, release, API call) must authenticate as the **masculinecache** account, never the ambient phillias account; `kunchenguid/axi` follows the same rule. Three deployed layers cooperate — know which one covers your call:
+
+1. **`~/.local/bin/gh` identity router** (`dot_local/bin/executable_gh`): wraps gh for PATH-based callers. Routes two ways — (a) repo arguments (`-R masc/*`, `--repo=…`), and (b) the **cwd git context**: when no repo argument names the target, gh infers it from `git remote get-url origin`, so the router also checks the origin URL of the current directory (covers `gh pr create` without `-R` and the no-mistakes daemon's carved run worktrees). Matched calls get `GH_CONFIG_DIR=~/.config/gh-masculinecache`; an explicit caller `GH_CONFIG_DIR` always wins; everything else passes through.
+2. **`~/.config/gh-masculinecache/hosts.yml`**: the identity source the router points at — masculinecache is the active account there. Ambient `~/.config/gh/hosts.yml` also holds masculinecache as a second (inactive) account, which layer 3 uses directly.
+3. **`~/.no-mistakes/config.yaml` `forge_profiles.github.com/masculinecache`** (`dot_no-mistakes/config.yaml`): the authoritative layer for no-mistakes pipeline runs. `profileForRemote` resolves the owner-scoped `host/owner` profile from the run worktree's origin URL and selects `gh_user: masculinecache` from the ambient gh configuration (`gh_user` and `gh_config_dir` are mutually exclusive in the schema — the ambient multi-account login is the mechanism, not a second config dir). The profile is authenticated by `no-mistakes doctor`; a run whose identity cannot be guaranteed is refused, never silently routed.
+
+Also deployed: `.zshenv`/`.zprofile`/`.profile` keep `~/.local/bin` **ahead of** the mise shims in every login shell, so the router wins over the raw mise gh shim — the no-mistakes daemon probes a login shell for step PATHs, and `dot_zprofile` re-asserts the order idempotently after `/etc/profile` and `.profile` overwrite PATH. Do not "simplify" that ordering away.
+
+**Sharp edge (the 2026-12-25 drift incident):** these files were hand-edited on disk and never re-added to the chezmoi source, so the next `chezmoi update` silently reverted all of them; a masc-clone `gh api /user` then resolved to phillias. Rule: any change to `~/.local/bin/gh`, `~/.no-mistakes/config.yaml`, or the PATH-ordering files must go through `chezmoi-axi re-add` in the same session, then ship as a PR. Verify after restoring: `git credential fill` inside a masc clone must return `username=masculinecache`, and a git-context `gh api /user` in a masc worktree must resolve masculinecache.
+
 ## Keeping this repo aligned with AGENTS.md
 
 Verify with `bash -n dot_bashrc && zsh -n dot_zshrc` and

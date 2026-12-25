@@ -41,6 +41,11 @@ if [ -d "$HOME/.local/bin" ] ; then
 fi
 
 # set PATH so it includes mise shims for SSH preflight (Moshi, etc.)
+# Keep ~/.local/bin FIRST so PATH-based identity routers (the gh wrapper)
+# win over raw shim-resolved tools in every login shell (sh, bash, zsh).
 if [ -d "$HOME/.local/share/mise/shims" ] ; then
-    PATH="$HOME/.local/share/mise/shims:$PATH"
+    case "$PATH:" in
+    "$HOME/.local/bin:"*) ;;
+    *) PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH" ;;
+    esac
 fi
