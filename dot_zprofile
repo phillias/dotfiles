@@ -11,9 +11,14 @@ if [ -f "$HOME/.profile" ]; then
     emulate sh -c '. "$HOME/.profile"'
 fi
 
-# Re-assert mise shims after login PATH setup: /etc/profile (via /etc/zprofile)
-# overwrites PATH wholesale, wiping the .zshenv entry. Idempotent guard.
-case ":$PATH:" in
-    *":$HOME/.local/share/mise/shims:"*) ;;
-    *) export PATH="$HOME/.local/share/mise/shims:$PATH" ;;
+# Re-assert the identity-router order after login PATH setup: /etc/profile
+# and .profile (sourced above) overwrite or re-prepend PATH, wiping or
+# burying the .zshenv entry. ~/.local/bin must precede mise shims so the gh
+# identity router (~/.local/bin/gh) wins over the mise-managed gh shim in
+# login shells (the no-mistakes daemon probes a login shell for step
+# PATHs). Idempotent guard: only re-assert when PATH does not already
+# start with ~/.local/bin.
+case "$PATH:" in
+    "$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH" ;;
 esac

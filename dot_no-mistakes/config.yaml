@@ -499,3 +499,19 @@ test:
   evidence:
     store_in_repo: true
     dir: .no-mistakes/evidence
+
+# (2026-12-22, restored 2026-12-25) Owner-scoped GitHub forge profile so every
+# run on a masculinecache/* repository authenticates PR creation, API calls,
+# and the gh credential helper as masculinecache (never the ambient phillias
+# account), while phillias/* and kunchenguid repos keep ambient behavior:
+# profile keys are owner-scoped (host/owner first, host fallback) per
+# internal/forgecontext/profileForRemote. gh_user selects the masculinecache
+# login from the ambient gh configuration (~/.config/gh/hosts.yml holds it as
+# a second account alongside phillias) — gh_user and gh_config_dir are
+# mutually exclusive in the schema, so the ambient multi-account login is the
+# mechanism here. The host gh identity router (~/.local/bin/gh,
+# chezmoi-managed) remains the fallback for PATH-based gh callers outside
+# no-mistakes runs.
+forge_profiles:
+  github.com/masculinecache:
+    gh_user: masculinecache

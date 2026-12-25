@@ -62,4 +62,18 @@ for arg in "$@"; do
 		;;
 	esac
 done
+# Route by the git repository of the current working directory: gh infers
+# its target repo from the local remote when no -R/--repo argument names it
+# (gh pr create without -R), so the argument scan above never fires there.
+# The daemon's carved run worktrees inherit the gate bare's origin URL, so
+# checking it here covers PR creation and any other git-context gh call.
+_repo_url=$(git remote get-url origin 2>/dev/null || true)
+case "$_repo_url" in
+	git@github.com:masculinecache/* | https://github.com/masculinecache/* | git@github.com:kunchenguid/axi | https://github.com/kunchenguid/axi)
+		GH_CONFIG_DIR="$HOME/.config/gh-masculinecache"
+		export GH_CONFIG_DIR
+		exec "$GH" "$@"
+		;;
+esac
+unset _repo_url
 exec "$GH" "$@"
