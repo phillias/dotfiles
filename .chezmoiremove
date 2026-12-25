@@ -140,3 +140,9 @@
 .opencode/
 firstmate/.opencode/bin/
 firstmate/.opencode/opencode.json
+
+# Retired: @oh-my-pi/pi-coding-agent bun global (2026-12-25, captain decision).
+# kalione's ~/.bun/install/global/package.json declared it; sweep the global
+# manifest artifacts and node_modules leftovers to avoid fleet confusion.
+.bun/install/global/node_modules/@oh-my-pi
+.bun/install/global/node_modules/pi-coding-agent

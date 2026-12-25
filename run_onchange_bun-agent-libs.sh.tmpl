@@ -1,0 +1,30 @@
+#!/bin/bash
+# Provision bun global JS libraries that opencode's provider resolver imports
+# (@ai-sdk/openai for the opencode-go Responses lane; @ai-sdk/gateway required
+# for opencode-go provider model discovery on cold nodes).
+#
+# These are runtime libraries with no binary, so they are pinned in bun's
+# global manifest (~/.bun/install/global/package.json) rather than mise
+# [tools]; the versions must track the opencode pin in
+# dot_config/mise/config.toml (4.0.83/4.0.103 = opencode 1.19.0's tree).
+#
+# Fingerprint (bun-libs): {{ output "bash" "-c" (printf "cat '%s'/dot_bun/install/global/package.json" .chezmoi.sourceDir) | sha256sum | cut -d' ' -f1 }}
+set -euo pipefail
+GLOBAL_DIR="$HOME/.bun/install/global"
+PKG="$GLOBAL_DIR/package.json"
+
+if [ ! -f "$PKG" ]; then
+  echo "[bun-agent-libs] $PKG missing; skipping (chezmoi should have rendered it)"
+  exit 0
+fi
+
+# bun via mise shim; fall back to plain PATH if the shim is absent
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
+if ! command -v bun >/dev/null 2>&1; then
+  echo "[bun-agent-libs] bun not installed; skipping (install: mise use bun@1)"
+  exit 0
+fi
+
+cd "$GLOBAL_DIR"
+bun install
+echo "[bun-agent-libs] bun global libs in sync: $(python3 -c 'import json;print(" ".join(sorted(json.load(open("package.json"))["dependencies"])))')"
