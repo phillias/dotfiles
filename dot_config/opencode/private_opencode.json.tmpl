@@ -17,8 +17,8 @@
 {{- $exa := (bitwardenSecrets "5258bc63-6d31-441c-b19a-b4e70132f13a").value -}}
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "CfAiGw/dynamic/TUI",
-  "small_model": "CfAiGw/dynamic/TUI",
+  "model": "opencode-go/glm-5.3-flash",
+  "small_model": "opencode-go/glm-5.3-flash",
   "disabled_providers": [
     "zai",
     "zhipuai",
@@ -1652,7 +1652,7 @@
       }
     },
     "opencode-go": {
-      "npm": "@ai-sdk/openai-compatible",
+      "npm": "@ai-sdk/openai",
       "name": "OpenCode Go (Subsidized Pool)",
       "options": {
         "baseURL": "https://gateway.ai.cloudflare.com/v1/a7fa198dd5b359a187c671064fe6b36e/opencode/custom-opencode-go/v1",
@@ -1666,6 +1666,8 @@
       "models": {
         "deepseek-v4.1-flash": {
           "name": "DeepSeek V4.1 Flash (Go Pool)",
+          "tool_call": true,
+          "reasoning": true,
           "limit": {
             "context": 1000000,
             "output": 8192
@@ -1674,6 +1676,8 @@
         },
         "glm-5.3": {
           "name": "GLM-5.3 (Go Pool)",
+          "tool_call": true,
+          "reasoning": true,
           "limit": {
             "context": 204800,
             "output": 8192
@@ -1682,6 +1686,8 @@
         },
         "glm-5.3-flash": {
           "name": "GLM-5.3 Flash (Go Pool)",
+          "tool_call": true,
+          "reasoning": true,
           "limit": {
             "context": 204800,
             "output": 8192
