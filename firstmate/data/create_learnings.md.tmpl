@@ -1,0 +1,68 @@
+# Fleet-local learnings (curated; concise-current)
+<!-- memory tiers: see the stow skill -->
+<!-- chezmoi create_ source: seeds ~/firstmate/data/learnings.md when absent and never overwrites an existing file.
+     Sensitive vault, credential, project, rescue, and connector details are redacted here because this source is public;
+     the full unredacted learnings.md remains machine-local, while these redacted lines distribute through the fleet mem mirror.
+     To converge a node with a divergent local learnings.md: diff against `chezmoi cat ~/firstmate/data/learnings.md`,
+     PR unique node-local entries into firstmate/data/create_learnings.md.tmpl in phillias/dotfiles, then intentionally
+     replace or merge the local file after the PR merges. -->
+
+## Provider/chain stack (owner: provider-catalog + opencode-config skills)
+- quota-axi dist: @masculinecache/quota-axi npm + mise-pinned; never overlay the stock package. <!--a:2026-12-25-->
+- **no-mistakes gotchas**: rebase wedge→delete stale ref in ~/.no-mistakes/repos/<repo>.git; stable-bin gap→copy binary + daemon restart; openrouter ':free' 403 from pi; push needs review-approved head (else direct-PR); pi doc step trailing prose→parse fail; task-body edits/relaunches invalidate PR-poll (re-arm fm-pr-check.sh); pi agent is daemon's direct child (restart only when all runs terminal); parked-gate teardown refusal→check axi status; steered commits don't re-run validation (trigger explicitly); never no-mistakes ~/.local/share/chezmoi directly; orphaned CI monitor→`axi abort --run <id>`. test_agent_timeout = captain's knob. <!--a:2026-12-06-->
+- **BWS CLI**: `bws secret create KEY VALUE PROJECT_ID` (stdin `-` avoids arg echo); `bws secret delete ID [ID...]` — secret ids ONLY, project-id positional 404s and masquerades as whole-command failure; list-verify after. `bws secret edit ID --value|--key|--note` is the UPDATE verb (no `update` subcommand). Deletion PERMANENT — no trash/snapshots/restore; mitigation = manual encrypted export. Store once, verify sha256, never log values. <!--a:2026-12-25-->
+- **Neon**: build DSNs from scratch; ALTER ROLE via direct endpoint (strip `-pooler.`); `psql -c` won't interpolate `:'pw'`; API v2 uses the console endpoint with a Bearer API key. <!--a:2026-12-20-->
+- **Neon quota gate**: a shared project hit its transfer cap 2026-12-19 — Neon refused connections until reset; consumers reverted to node-local DBs and shared-PG rollout remains dormant. <!--p:2026-12-19-->
+
+## Dotfiles layout + sync
+- chezmoi/dotfiles: canonical source ~/.local/share/chezmoi (15-min crontab `chezmoi-axi sync --force`); projects/dotfiles is fleet-sync fixture — never source-edit; managed home configs revert on sync — changes go via template + PR, and hand-edits must be `chezmoi-axi re-add`-ed SAME session (2026-12-25 masc identity drift; restoration dotfiles PR #800); `private_` = permission attr; `encrypted_` decrypts via `chezmoi cat`; learnings/projects/secondmates.md NOT managed. <!--a:2026-12-26-->
+- **chezmoi full-apply TTY**: headless "could not open a new TTY" when a managed file changed; pre-flight `chezmoi status`/`diff`, then scoped `chezmoi apply <target>` never prompts. Upstream: masculinecache/chezmoi-axi#22. <!--a:2026-12-14-->
+- **load-keys.sh auto-exports**: every BWS key matching ^[A-Z][A-Z0-9_]+$ becomes an env var; dot-prefixed not; `scripts/validate-load-keys.sh` lists expected keys. <!--a:2026-12-20-->
+
+## Deployed stacks + services (detail in skills: pirate, selfhost, bws)
+- **Selfhost stack**: live = ~/firstmate/projects/selfhost (compose.yml; .env.primary 600; COMPOSE_PROFILES=primary). ~/docker = legacy, DIVERGED — NEVER pull. Service-specific vault identifiers remain node-local. #160–#164 landed; #164 = admin-tool freeze. <!--a:2026-12-26-->
+- **Primary tunnels + godoxy sim**: tunnel processes and ingress roles are node-local; no godoxy disable mode — node-down simulations use the approved host firewall path. The default web vhost must stay disabled across reboots. <!--a:2026-12-26-->
+- **apache2 stole :80 (2026-12-17)**: the default web vhost won the boot bind, producing 404s on `*.{{ .fleet.dnsDomain }}` while another connector leg served. Fix: disable apache2 + restart godoxy-proxy; must stay disabled across reboots. <!--a:2026-12-17-->
+- **fleetdeck v2 (#46)**: CF Worker + D1 push board (PR #47 + timer wiring dotfiles PR #784; 4 nodes pushing/5min, live). Captain-gated: deep-inspection, v1 decommission; held: peer-probe port. <!--a:2026-12-26-->
+- **godoxy route retention (source-verified)**: docker provider lists ALL containers incl. stopped — STOPPED keeps its route (502 window) until `docker rm`; auto-reload on start; no config option for stopped-vs-removed. Crossnode fallback triggers only on NO LOCAL ROUTE. <!--a:2026-12-26-->
+- **X-Served-By node checks (captain 2026-12-20)**: every public HTTP check reads the `X-Served-By` response header to identify which godoxy leg answered. Template-only so far (config.yml.template `${GODOXY_SERVED_BY}`); not live until captain applies to live godoxy config. <!--a:2026-12-20-->
+
+## Fleet mesh + WARP
+- **Dnsmasq no replication**: each node's mesh-ddns.sh writes mesh-hosts from KV independently → identical data everywhere; KV FLEET_MESH_IPS is live truth, fleet.toml mesh_ip is a drift-prone seed. <!--a:2026-12-17-->
+- WARP firewall policy restricts direct inbound traffic to approved paths. Rescue procedure and rule details remain node-local. <!--a:2026-12-20-->
+- WARP MDM: token rotation changes mesh identity (coordinate nodes); configuration edits and service restarts remain node-local. <!--a:2026-12-12-->
+- **fleet-chat mesh**: WARP Mesh transport; self-alias may not resolve (use `local`); empty remote reply = model auth failure → re-run opencode-serve-config-resolve.sh + restart opencode-serve.service. Dispatch: STAGED one-stage-at-a-time with reply-then-stop contract — single long multi-step prompts stall chat agents. <!--a:2026-12-26-->
+- **Fleet mem D1 mirror**: shared db mem-canary-primary; all 4 nodes on mem-axi 0.3.1 (D1 backend; local git store stays source of truth). Sync slow ~35-80 min until #37 batched probes land → sync only after save batches, never scheduled. Stray shadow ~/.local/bin/mem (old no-op binary, two-installs trap) removed on primary/kali/kalione — check per host after mem upgrades. <!--a:2026-12-26-->
+- godoxy stopped on primary 2026-12-25 by captain order (docker compose stop godoxy; container restart policy still 'always'). Restart only on captain word. <!--p:2026-12-25-->
+- **Prowlarr credentials (2026-12-25)**: credential names, values, reset procedures, and vault identifiers remain node-local; rotate them through the approved local service workflow. <!--p:2026-12-25-->
+
+## Fleet pointers + operational quirks
+- fm-spawn: scouts `--scout`; ships `--mode`+`--yolo`; project arg ABSOLUTE dir; dispatch-resolve `off` (no TYPESAFE_API_KEY) → `--dispatch-override "<quota-axi intake evidence>"` required; fm-captain-hold answer needs --decision-file; release a captain-gated work item via `answer --release`. <!--a:2026-12-26-->
+- fm-teardown: force-kill exits NON-ZERO — never chain with &&; workers leave .opencode/ harness state → teardown refuses, --force needed. <!--a:2026-12-20-->
+- **Trivial-ort PR conflicts**: fetch `pull/<n>/head` to tmpref, merge origin/master, push tmpref back to PR head branch. <!--a:2026-12-06-->
+- Worker dispatch quirks: Codex trust→Enter, hooks review→'t'; Grok first-run→'y'+banner Enter; Claude 2.1.x launch = TWO-STEP dialogs via tmux Down Enter; committed .mise.toml clones need `mise trust` pre-spawn; Kilo Free rate-limit→relaunch `--harness codex`; PR head SHA must match branch ref; herdr send-text needs follow-up Enter; teardown guard is per-worktree — REUSED pooled worktree collides, keep stale records until freed, never force. Pirate CI noise: "Enforce - Commit Signing" action_required on fresh commits — recurring, not content. <!--a:2026-12-20-->
+- Codex trust seeding vs chezmoi: post-apply script re-seeds `[projects."<path>"] trust_level`; scoped apply never prompts. <!--a:2026-12-12-->
+- **gh-axi**: `pr view <n> --repo owner/repo` (owner-first misparses); `issue create/comment` need `--body-file` (stdin rejected); `--json` emits YAML, not JSON — use `gh` directly for machine output. <!--a:2026-12-25-->
+- **godoxy-axi install**: selfhost setup.sh uses npm `@masculinecache/godoxy-axi` (vendored copy removed, selfhost#174); verify `command -v godoxy-axi`. <!--a:2026-12-21-->
+
+## Safety incidents (constraint-grade)
+- **No-mistakes provenance rule (2026-09-03)**: never hand-write no-mistakes attestation markers into hand-opened PRs. <!--P-->
+- **chezmoi-axi gate incident (2026-09-02)**: ALL chezmoi-axi project work ships **direct-PR** — never no-mistakes — until durable isolation fix lands. <!--P-->
+- **masculinecache credential moat (2026-09-02)**: every GitHub op on masculinecache repos uses masculinecache account ONLY; repo-local credential.helper blank reset + GH_CONFIG_DIR=$HOME/.config/gh-masculinecache. <!--P-->
+- **masc identity stack layers (2026-12-25)**: cwd gh router + no-mistakes forge_profiles (`gh_user`/`gh_config_dir` mutually exclusive; `expected_login` refused with gh_user) restored in dotfiles PR #800; prose in ~/.local/share/chezmoi/AGENTS.md + masculinecache-repo-identity skill. <!--P-->
+- godoxy rendered-config durability: hostapps.yml + hostapps.<server>.yml are gitignored-generated (setup.sh renders); a wipe leaves only wildcard crossnode routes → 404. Repair = re-render both + include entry + restart godoxy-proxy. <!--a:2026-12-12-->
+- **oci1 sync-cron divergence**: #705 closure attested sync restore but live crontab was EMPTY; re-enrolled canonical `*/30` (setup.sh:781); primary keeps older `*/5`. <!--a:2026-12-07-->
+- **crossnode loop-guard trap**: crossnode route whose `header X-Crossnode` rule has NO value 404s ANY stamped request — key the guard on the node's OWN hop mark; confirm which config dir a container mounts before editing. <!--a:2026-12-11-->
+- **crossnode zone roles**: production and development edges use `*.{{ .fleet.dnsDomain }}`; cross-zone forwarding is out of design. <!--a:2026-12-12-->
+- **aios dual-hosted**: multiple production nodes may run connectors for `*.{{ .fleet.dnsDomain }}`; CF picks per-request — external probes must pin the path. <!--a:2026-12-17-->
+- **Neon PQ-TLS**: X25519MLKEM768 on every public endpoint via proxy (client-decided, classical fallback OK); DSN suffix `sslmode=verify-full&sslrootcert=system&ssl_min_protocol_version=TLSv1.3`; Go≥1.24/Node≥22.20+/OpenSSL≥3.5 default-on, JDK NO. Details: data/mirror-infra-research/report.md + selfhost#156. <!--a:2026-12-13-->
+- **Muse scout completion**: fm-crew-state returns unknown for muse; done = pane gone + report in data/<id>/report.md + no status appends. <!--a:2026-12-26-->
+- **BWS access gate (captain 2026-12-15)**: NO y/N prompt for BWS access — existing ~/.agents/keys/default/.bws-token is sufficient gating; dotfiles PR 774 closed unmerged. Do not re-implement. <!--a:2026-12-15-->
+
+## Masc repo operational gotchas (godoxy-axi + mirror work)
+- **no-mistakes daemon identity/push**: daemon PATH resolves mise gh first → `gh pr create` runs as phillias (fails on masc) — firstmate creates PRs via gh-axi; pipeline adopts existing PR on re-drive. Pushes come from bare mirror ~/.no-mistakes/repos/<id>.git, not the worktree — set inline masc helper on mirror config (axi-memory mirror: masc helper, token-only since 2026-12-23; ssh deploy-key variant retired, key deleted). Each new no-mistakes gate mirror is a fresh clone inheriting phillias helpers — re-apply the masc helper pin per new gate (Phase 3/4 dispatches included). <!--a:2026-12-23-->
+- npmjs is restricting 2FA-bypass tokens (gh.io/npm-gat-bypass2fa-deprecation): the darrens publish token (env NPMJS_PUBLISH_TOKEN) may fail manual publishes — watch 401/403 on non-OIDC paths; OIDC trusted publishing unaffected. Expires at token replacement or npmjs enforcement. <!--p:2026-12-16-->
+
+## Primary retirement (active program 2026-12)
+- primary55522 retirement: plan data/primary-retirement-plan/report.md + audit data/primary-retirement-dependency-audit/report.md; rulings closed in primary-retirement-plan-rulings (backlog, done 2026-12-26). Execution tracking = backlog item primary-retirement-execution (closed-book program: home-local items → phillias/dotfiles issues; approved pending work PRd; no issue closed/updated without captain word; worktrees/25 fm/* branches/1 stash/1 dirty clone to reconcile). Captain-approved actions ONLY: final restic backup (fix stale BACKUP_PATHS; §3 checklist incl. MariaDB 11.4.5 snapshot-as-is) + honcho migrate oci1-only. Rulings: keep fleet zone untouched (cloudflared+WARP); don't touch prowlarr (another node handles it); ntfy retired for now; tokentelemetry decommission ruled 12-25. <!--a:2026-12-26-->
+- muse scout Q&A pattern: scout report ends with captain questions → create ruling hold (fm-captain-hold.sh hold <x>-rulings --origin <id>), complete/verify origin, interview captain one question at a time (question tool), record each answer via `answer --decision-file`. <!--a:2026-12-26-->
