@@ -22,6 +22,8 @@ Read [references/hosted-api.md](references/hosted-api.md) before using the hoste
 
 For companies integrating whole productions into their own product or queue, read [references/company-integration.md](references/company-integration.md) — the end-to-end quickstart, from minting a token to reconciling the ledger, including the organizations surface a reseller uses. Prefer one production manifest and total budget with durable batch progress, not manual clip-by-clip orchestration. Distinguish the client-managed whole-project workflow from the underlying per-scene API: upload the master once, use server scene-audio slicing, and retain one project for the film. The platform offers no whole-project batch endpoint and no project-completion webhook. If a required managed capability is unavailable, preserve the project and report the missing capability before spending.
 
+When a directing/craft decision is live (prompt writing, shot planning, product mechanics), consult [references/wiki-map.md](references/wiki-map.md) for the Director's Wiki shelf map.
+
 ## Gather the production brief
 
 For a source-video remix, use [the hosted source-video workflow](references/hosted-api.md#produce-from-an-owned-source-video), after live discovery confirms preparation, generation and assembly readiness. Keep the original footage as video; do not run the song-analysis or audio-slicing steps below as a substitute. A remix may change style, setting, action or cast and supports named references within live limits. Continue in the same project when revising an existing production.
