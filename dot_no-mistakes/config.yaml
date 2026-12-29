@@ -21,26 +21,30 @@
 # only falls through between CLI invocations, never mid-run and never to API
 # keys. claude is head (consume Pro subscription first), codex second, pi tail
 # for its fallback chain depth.
-# (2026-11-04) Gate-lane boundary: dotfiles then set disable_project_settings
-# (flipped to false 2026-11-08; see its .no-mistakes.yaml posture register), and
-# under that opt-out the gate requires EVERY listed agent to carry a verified
-# project-instruction neutralization knob (pi --no-context-files, codex
-# project_doc_max_bytes=0, claude --setting-sources user) - the whole-set check
-# fails closed when any member lacks one, so grok/opencode/antigravity (no
-# knob) refused the wider list at push time. Keep the list to verified-knob
-# agents; the dropped harnesses stay fully available as worker lanes via
-# firstmate dispatch, they are only unusable as gate agents here. opencode is
-# also dropped from the tail: besides lacking the knob, its review step
-# rejects thinking-mode tool_choice (kunchenguid/no-mistakes#633).
+# (2026-11-04) Gate-lane boundary: HISTORICAL, superseded 2026-11-08. It
+# applied only while repos set disable_project_settings: true (the whole-set
+# neutralization-knob check fires only under that opt-out; see the knob check
+# in upstream agent.go). The dotfiles repo flipped disable_project_settings
+# to false on 2026-11-08 (see its .no-mistakes.yaml posture register), so the
+# knob requirement no longer gates the agent list; repo AGENTS.md review
+# guides flow to gate agents on purpose.
 # (2026-11-05) Reordered claude first to consume Pro subscription before API
 # rates; codex second; pi tail for its fallback chain depth.
 # (2026-11-28, captain) Pi for all stages; reviewer moved to claude sonnet.
-# Codex dropped from the gate list — its subscription quota is better spent as
-# a firstmate worker lane than a no-mistakes gate lane. Pi's fallback chain
-# depth (fallback/gate) covers every JSON-bearing stage; claude's
-# --setting-sources user knob satisfies the gate-lane neutralization boundary
-# for the reviewer role.
-agent: [pi]
+# (2026-12-28, captain) Subscription-first gate list restored: claude head
+# (Pro subscription), codex second (ChatGPT subscription), then antigravity,
+# grok, opencode. Pi is dropped from the gate list entirely (2026-12-27
+# captain decision: prefer subscription consumption over API-rate harnesses;
+# pi's fallback chain rides API-rate lanes). Historical pi notes below remain
+# as evidence. antigravity carries the convergence/timeout prose via a
+# repo-committed agent definition selected with --agent no-mistakes-gate
+# (agent_args_override; verified headless -p discovery at the gate worktree
+# cwd). grok and opencode carry no prose: no-mistakes manages grok's
+# system-prompt knobs (--rules/--system-prompt-override/--agent are all
+# blocked in agent_args_override) and opencode has no CLI append surface;
+# codex -c developer_instructions hangs under --ignore-user-config
+# (2026-12-28 probe) so codex also rides bare.
+agent: [claude, codex, antigravity, grok, opencode]
 
 # opencode review step is broken for thinking-mode models: the adapter sends a
 # tool_choice that providers reject ("Thinking mode does not support this
@@ -110,9 +114,13 @@ agent_config:
     # (["--profile", "fm-worker"]) is not schema-valid here — fake-HOME
     # `no-mistakes doctor` fails gate validation with
     # "field agent_args_override not found in type config.agentProfileRaw".
-    # Codex entry left unchanged; wiring --profile into the lane is a
-    # firstmate-repo change for a separate task. The fm-worker profile
-    # itself ships chezmoi-managed regardless.
+    # CLARIFIED 2026-12-28: the rejection was about NESTING
+    # agent_args_override inside agent_config.codex (an agentProfileRaw).
+    # Top-level per-agent agent_args_override keys (as used below) ARE
+    # schema-valid on the running binary (scratch-HOME doctor probe,
+    # 2026-12-28). Codex entry left unchanged; wiring --profile into the
+    # lane is a firstmate-repo change for a separate task. The fm-worker
+    # profile itself ships chezmoi-managed regardless.
     # (2026-12-15) Accepted consequence: the no-mistakes codex lane
     # intentionally launches without --profile fm-worker (and passes
     # --ignore-user-config globally below), while model = "gpt-5.6-luna"
@@ -135,6 +143,23 @@ agent_config:
     # chain instead of directly pinning CfAiGw/dynamic/pr-gate (ladder owner:
     # ~/.pi/fallback-chains.json; Vercel rungs removed 2026-11-06).
     model: fallback/gate
+    # (2026-12-28, captain) Pi is DROPPED from the agent list (subscription-
+    # first posture; its fallback chain rides API-rate lanes). This profile
+    # entry is kept dormant so restoring pi is a one-line agent-list change.
+  grok:
+    # (2026-12-28) Native grok subscription model pin. agent_config.grok
+    # accepts a plain model string (doctor probe verified). No prose lane:
+    # no-mistakes manages grok's system-prompt knobs (--rules,
+    # --system-prompt-override, --agent are all blocked in
+    # agent_args_override).
+    model: grok-4.1-fast
+  opencode:
+    # (2026-12-28) opencode rides the opencode-go provider; agent_config
+    # requires provider/model form (doctor probe verified). No CLI prose
+    # surface. Upstream #633 (thinking-mode tool_choice rejection) still
+    # applies to review steps with thinking-mode models — non-thinking
+    # glm-5.3-flash avoids that adapter path.
+    model: opencode-go/glm-5.3-flash
 
 # Historical pi review setting: review rode the separate `fallback/review`
 # chain so the second-set-of-eyes exercised the pr-reviewer ladder rather than
@@ -417,15 +442,51 @@ agent_args_override:
   # settings so the gate lane sees a neutral context. --setting-sources user
   # keeps ~/.claude/ user config while ignoring repo CLAUDE.md and
   # .claude/settings.json (the gate-lane neutralization knob, see line 26).
+  # (2026-12-28) Convergence/timeout contract moved here from the pi entry:
+  # --append-system-prompt is claude's CLI prose surface, so the same
+  # emit-once/timeout rules now ride every claude-invoked step. The pi entry
+  # below stays dormant (pi dropped from the agent list) as the proven
+  # restore path.
   claude:
     - "--setting-sources"
     - "user"
+    - "--append-system-prompt"
+    - >-
+      Convergence contract: complete your assigned step, then produce your final
+      output exactly once and stop. Never re-derive, re-verify, re-emit, or
+      append commentary to output you already produced; a completed result is
+      final and re-emitting it is a failure, not diligence. Emit JSON as raw
+      text without markdown code fences, with no prose after it. When you are
+      about to double-check your own finished output, stop instead: the pipeline
+      validates it and will ask again if it is wrong. Always end your turn with
+      a final assistant message containing your output or a one-paragraph
+      summary of what you did; never end on an empty or tool-only message.
+
+      Timeout policy: a step killed by its time budget is a stop signal, never
+      a reason to spend another budget. If the timed-out step is a test step
+      and the repo has no bounded test contract (commands.test plus trusted
+      test.instructions), say so and recommend aborting to add the contract;
+      do not ask for or accept a larger budget to continue the same attempt.
+      A fresh re-drive happens only on explicit operator action on a new run.
+  # (2026-12-28) Antigravity gate lane selects the repo-committed agent
+  # definition .agents/agents/no-mistakes-gate/agent.md: the gate runs with
+  # cwd = the disposable PR worktree root, so the committed file is discovered
+  # there and its system prompt carries the convergence/timeout contract
+  # (empirically verified headless: `agy --agent <name> -p ...` appends the
+  # prose). antigravity has no --append-system-prompt flag, and agent_config
+  # cannot express a model for it (upstream guard), so this flag pair is its
+  # only lane surface.
+  antigravity:
+    - "--agent"
+    - "no-mistakes-gate"
   # (2026-10-20) Timeout no-redrive policy: instructs every pi-invoked step
   # that a time-budget kill is a stop signal, never grounds to request or
   # accept a larger budget. Prompt-level complement to the firstmate interim
   # policy of 2026-10-12 (first test-timeout on a repo lacking a test
   # contract aborts and routes to add-contract); the upstream timeout-finding
   # template change stays deferred per the 2026-10-17 no-PRs constraint.
+  # DORMANT 2026-12-28: pi dropped from the agent list; entry kept verbatim
+  # as the one-line restore path and the prose source for the claude entry.
   pi:
     - "--append-system-prompt"
     - >-
