@@ -1,7 +1,7 @@
-# Fleet Mesh — opencode serve cross-node transport
+# Fleet Mesh — standalone opencode TUI cross-node transport
 
-Fleet nodes (kalione, primary, kali, oci1) each run a headless `opencode serve`
-on port 4096. WARP mesh is the primary inter-node transport: every node
+Fleet nodes (kalione, primary, kali, oci1) each expose the standalone opencode
+TUI API on port 4096. WARP mesh is the primary inter-node transport: every node
 reaches every other node's serve directly at `<node>.mesh:4096`. The autossh
 tunnel layer that used to forward localhost `:14001-14004` to each remote
 serve is RETIRED. cloudflared is reserved for break-the-glass SSH access from
@@ -23,19 +23,16 @@ an administrator's laptop.
   53 rules for mesh DNS; loopback and Docker bridge sources are exempt, and
   omitting the section is a no-op.
 
-## Units (chezmoi: `dot_config/systemd/user/`)
+## Managed services
 
 | Unit | Purpose |
 |---|---|
-| `opencode-serve.service` | `opencode serve --port 4096 --hostname 0.0.0.0`, rooted at `~/firstmate` for hosted sessions and using the shared `~/.config/opencode` config tree plus the serve-only `~/.config/opencode/opencode-serve.json` `OPENCODE_CONFIG` overlay; EnvironmentFile reads `~/.config/opencode/opencode-serve.env` (OPENCODE_SERVER_PASSWORD etc.) — rendered by chezmoi template `private_opencode-serve.env.tmpl`, age-decrypting each secret from its own age file (serve password in `.chezmoitemplates/opencode-serve-password.age`) |
 | `fleetdeck-push.service` + `fleetdeck-push.timer` | Every five minutes, pushes the fleetdeck v2 self-check, root disk status, and WARP peer-probe matrix to the Access-independent Worker ingest endpoint. BWS token resolution and payload details are documented in [`docs/fleetdeck-v2.md`](../../../../docs/fleetdeck-v2.md). |
 
-The four `opencode-tunnel-{primary,kali,kalione,oci1}.service` autossh units
-are no longer shipped. `run_fleet-tunnels.sh` (runs on every `chezmoi apply`)
-disables and removes any tunnel unit still deployed on a host (a unit whose
-`disable --now` fails is kept and fails the apply, so the next apply retries),
-daemon-reloads, `enable --now`s `opencode-serve.service`, and fails the apply if
-any deployed opencode unit is still disabled. autossh is no longer a node prerequisite.
+The old `opencode-serve.service` and `opencode-tunnel-*` autossh units are no
+longer shipped. The `oc` shell function starts the standalone TUI API with
+`--port 4096 --hostname 0.0.0.0 --model opencode-go/glm-5.3-flash`; autossh is
+no longer a node prerequisite.
 
 ## SSH aliases
 
@@ -49,10 +46,10 @@ fleet.toml as a record of the retired tunnel's local port; nothing consumes it.
 ## Operations
 
 ```bash
-# after chezmoi apply on a node (run_fleet-tunnels.sh already ran):
-systemctl --user restart opencode-serve.service
+# start the standalone fleet API from a node:
+oc
 
-# validate serve: 401 on /doc = auth required = healthy
+# validate the unauthenticated TUI API
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4096/doc
 
 # validate a remote serve over the mesh
@@ -64,8 +61,8 @@ sudo iptables -S INPUT | grep 4096        # firewall hook applied
 ```
 
 A connection refused on `<node>.mesh:4096` with DNS resolving means the remote
-serve is down or its firewall hook has not run — deploy dotfiles on the remote
-node (pull + chezmoi apply + restart serve).
+TUI is not running or its firewall hook has not run — deploy dotfiles on the
+remote node (pull + chezmoi apply + start `oc`).
 
 ## Adding a node
 
@@ -79,7 +76,7 @@ node (pull + chezmoi apply + restart serve).
    fleet alias with accept-new to record host keys into
    `~/.ssh/known_hosts`, syncs all `chezmoi@*` deploy keys from
    phillias/dotfiles into `~/.ssh/authorized_keys` (so every node can SSH
-   in), and enables `opencode-serve.service`.
+   in). Start `oc` when the node should accept fleet-chat traffic.
 4. Add the node to the `fleet-chat` built-in map
    (`dot_local/bin/executable_fleet-chat`) or a `fleet-chat.nodes` file.
    Validate per Operations above.
@@ -119,9 +116,7 @@ Content`. `POST /api/session/{id}/prompt_async` is incorrect and is not a
 registered route: it falls through to the TUI SPA and returns `200 text/html`.
 This path distinction is the known source of the old HTML symptom.
 
-The adapter uses Basic auth only against these local/mesh endpoints and
-loads `OPENCODE_SERVER_USERNAME/PASSWORD` from the mode-0600
-`~/.config/opencode/opencode-serve.env`. Credentials are never command-line
-arguments, output, logs, URLs, or committed files. Scratch sessions must be
+The adapter uses unauthenticated local/mesh endpoints. WARP mesh membership and
+the host firewall are the access boundary. Scratch sessions must be
 deleted after testing with `DELETE /session/{id}`; do not enumerate or mutate
 another agent's existing sessions without an ownership contract.

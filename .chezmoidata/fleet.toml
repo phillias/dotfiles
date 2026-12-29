@@ -44,7 +44,7 @@
     [[fleet.ports]]
         number = 4096
         protocol = "tcp"
-        name = "opencode-serve"
+        name = "opencode-tui"
         rate_limit = false
 
     # Fleet-wide DNS ports managed by run_onchange_fleet-firewall.sh.tmpl.

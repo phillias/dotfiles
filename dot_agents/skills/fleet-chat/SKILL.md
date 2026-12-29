@@ -1,13 +1,13 @@
 ---
 name: fleet-chat
-description: Send prompts to and read responses from opencode serve nodes across the fleet via the fleet-chat CLI. Use when messaging another fleet node's opencode session, checking a remote session's latest reply, listing mesh nodes, or troubleshooting empty replies from remote nodes.
+description: Send prompts to and read responses from standalone opencode TUI nodes across the fleet via the fleet-chat CLI. Use when messaging another fleet node's TUI session, checking a remote session's latest reply, listing mesh nodes, or troubleshooting empty replies from remote nodes.
 ---
 
 # fleet-chat
 
 `fleet-chat` (~/.local/bin/fleet-chat) is the adapter for agent-to-agent prompts across the
-opencode serve mesh. Every node runs headless `opencode serve` on port 4096, reached full-mesh
-over WARP mesh at `<node>.mesh:4096` (see dotfiles `dot_agents/skills/dotfiles/refs/FLEET-TUNNELS.md`).
+standalone opencode TUI API mesh. Every node's `oc` launcher exposes port 4096 on the WARP
+mesh at `<node>.mesh:4096` (see dotfiles `dot_agents/skills/dotfiles/refs/FLEET-TUNNELS.md`).
 
 ## Commands
 
@@ -22,11 +22,11 @@ fleet-chat session-list --node primary
 Output is human-readable tables by default; `--toon` forces TOON rows and `--json` emits JSON
 (only one of the two). `--max-text N` truncates replies (default 1200).
 
-Nodes resolve from `$FLEET_CHAT_NODES` (space-separated `name=url` pairs), then a
-`fleet-chat.nodes` file next to the auth env file, then the built-in map
+Nodes resolve from `$FLEET_CHAT_NODES` (space-separated `name=url` pairs), then the
+`$FLEET_CHAT_NODES_FILE` file (default `~/.config/opencode/fleet-chat.nodes`), then the built-in map
 (`local=127.0.0.1:4096`, `primary`/`kali`/`kalione`/`oci1` = `http://<node>.mesh:4096`).
-Auth: `OPENCODE_SERVE_ENV` → `~/.config/opencode/opencode-serve.env`
-(`OPENCODE_SERVER_USERNAME`/`OPENCODE_SERVER_PASSWORD`), sent as basic auth.
+The mesh API is unauthenticated; WARP mesh membership and the host firewall provide the
+transport boundary.
 
 ## Round-trip pattern
 
@@ -65,12 +65,9 @@ curl -s --user "$USER:$PASS" "http://<node>.mesh:4096/api/session/<id>/message"
 An assistant message with `"finish":"error"` carrying
 `Provider request failed with HTTP 401 {code:2009 Unauthorized, name:AiGatewayError}`
 means the long-lived serve is using a **stale or invalid gateway credential**.
-`opencode serve` reads `~/.config/opencode/opencode.json` only at startup, and
+The standalone `oc` launcher reads `~/.config/opencode/opencode.json` and pins
+`opencode-go/glm-5.3-flash`, so
 chezmoi renders provider `apiKey` literals directly from Bitwarden Secrets
-Manager (`bitwardenSecrets`). `auth.json` is not the operative credential here
-(the BWS-rendered `~/.config/opencode/opencode.json` and the harvested
-`CF_AI_GATEWAY_TOKEN` runtime env are). Fix: run
-`chezmoi apply ~/.config/opencode/opencode.json` (or `chezmoi update`) to
-re-render fresh literals from BWS, then `systemctl --user restart opencode-serve.service`.
-The unit's `ExecStartPre` harvest validates `CF_AI_GATEWAY_TOKEN` against the
-gateway on every start. No `auth.json` copy or interactive re-login is needed.
+Manager (`bitwardenSecrets`). `auth.json` is not the operative credential here.
+If a remote reply fails, start a fresh `oc` session so the current subscription
+configuration is loaded.
