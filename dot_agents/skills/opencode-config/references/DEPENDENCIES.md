@@ -31,7 +31,7 @@ Provider keys in `dot_config/opencode/private_opencode.json.tmpl` are resolved d
 
 ## Firstmate runtime
 
-- **tmux** — verified default spawn backend (herdr/zellij/orca/cmux experimental); codex-app not accepted.
+- **tmux** — verified default spawn backend (zellij/orca/cmux experimental); codex-app not accepted.
 - **tasks-axi** — backlog backend (`.tasks.toml`; "manual" override available).
 - **quota-axi** — local quota reads for dispatch profile selection.
 - **lavish-axi** — structured decision/report surface.

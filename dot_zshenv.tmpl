@@ -1,7 +1,4 @@
 # shellcheck shell=sh
-# shellcheck source=/dev/null
-[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-
 # Identity router lives in ~/.local/bin/gh, so it must precede mise shims:
 # with binaries first, bare `gh` reaches the router; its own self-skip PATH
 # scan then resolves the mise-managed gh shim on passthrough. mise shims must

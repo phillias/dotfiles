@@ -36,9 +36,6 @@ level = "smoke"
 [verify."bitwarden-secrets-manager"]
 command = "bws --version"
 
-[verify.rust]
-command = "rustc --version"
-
 [verify.sqlite]
 command = "sqlite3 --version"
 
@@ -82,9 +79,6 @@ command = "ast-grep --version"
 
 [verify."npm:zcode-app-cli"]
 command = "zcode --version"
-
-[verify."cargo:difftastic"]
-command = "difft --version"
 
 [verify."pipx:tools-registry"]
 command = "treg --version"
