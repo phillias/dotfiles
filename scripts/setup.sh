@@ -746,7 +746,7 @@ if [ ! -f "$AGE_KEY_FILE" ]; then
     CHEZMOI_APPLY_OPTS="--keep-going"
 fi
 
-# zsh dotfiles (dot_zshenv.tmpl -> ~/.zshenv, dot_zshrc -> ~/.zshrc) are
+# zsh dotfiles (dot_zshenv.tmpl -> ~/.zshenv, dot_zshrc.tmpl -> ~/.zshrc) are
 # unconditional. Fail here, before apply, if the interpreter is still missing.
 if ! command -v zsh >/dev/null 2>&1; then
     echo "ERROR: zsh is not installed. Refusing to apply zsh dotfiles (~/.zshrc, ~/.zshenv)." >&2

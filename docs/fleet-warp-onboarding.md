@@ -184,7 +184,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://<this-node-mesh-ip>:4096/doc
 `fleet-chat`'s built-in map already covers the core nodes over Mesh
 (`primary`, `kali`, `kalione`, `oci1` at `http://<node>.mesh:4096`). A node
 outside that map needs a `fleet-chat.nodes` entry (or a map update in
-`dot_local/bin/executable_fleet-chat`).
+`dot_local/bin/executable_fleet-chat.tmpl`).
 
 Every node that should reach the new node keeps a `fleet-chat.nodes` file at
 `~/.config/opencode/fleet-chat.nodes`.

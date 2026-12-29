@@ -78,7 +78,7 @@ remote node (pull + chezmoi apply + start `oc`).
    phillias/dotfiles into `~/.ssh/authorized_keys` (so every node can SSH
    in). Start `oc` when the node should accept fleet-chat traffic.
 4. Add the node to the `fleet-chat` built-in map
-   (`dot_local/bin/executable_fleet-chat`) or a `fleet-chat.nodes` file.
+   (`dot_local/bin/executable_fleet-chat.tmpl`) or a `fleet-chat.nodes` file.
    Validate per Operations above.
 
 ## Agent-to-agent usage

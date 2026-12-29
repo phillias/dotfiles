@@ -56,16 +56,15 @@ one node unreachable. Use `local` for the self node. This is expected health, no
 ## Empty reply troubleshooting (remote nodes)
 
 `send` succeeding but `latest` returning `chars=0 text=""` is a **model auth failure on the
-remote node**, not a transport problem. Confirm via the raw V2 projection with the same basic
-auth:
+remote node**, not a transport problem. Confirm via the raw V2 projection without API auth:
 
 ```bash
-curl -s --user "$USER:$PASS" "http://<node>.mesh:4096/api/session/<id>/message"
+curl -s "http://<node>.mesh:4096/api/session/<id>/message"
 ```
 
 An assistant message with `"finish":"error"` carrying
 `Provider request failed with HTTP 401 {code:2009 Unauthorized, name:AiGatewayError}`
-means the long-lived serve is using a **stale or invalid gateway credential**.
+means the standalone TUI's provider request failed authentication.
 The standalone `oc` launcher reads `~/.config/opencode/opencode.json` and pins
 `opencode-go/glm-5.3-flash`, so
 chezmoi renders provider `apiKey` literals directly from Bitwarden Secrets
