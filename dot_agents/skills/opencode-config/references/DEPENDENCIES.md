@@ -43,4 +43,4 @@ Provider keys in `dot_config/opencode/private_opencode.json.tmpl` are resolved d
 
 ## MCP servers (global)
 
-context7 (mcp.context7.com/mcp) · grep_app (mcp.grep.app) · websearch (mcp.exa.ai, x-api-key rendered from BWS via `bitwardenSecrets`) · mcp_everything (npx @modelcontextprotocol/server-everything). Optional (in opencode.json directly): netdata-bylocalhost, chrome-devtools, google-workspace, google-tasks-calendar.
+context7 (mcp.context7.com/mcp) · grep_app (mcp.grep.app) · websearch (mcp.exa.ai, x-api-key rendered from BWS via `bitwardenSecrets`) · mcp_everything (npx @modelcontextprotocol/server-everything). Optional (in opencode.json directly): chrome-devtools, google-workspace, google-tasks-calendar.
