@@ -30,9 +30,10 @@ an administrator's laptop.
 | `fleetdeck-push.service` + `fleetdeck-push.timer` | Every five minutes, pushes the fleetdeck v2 self-check, root disk status, and WARP peer-probe matrix to the Access-independent Worker ingest endpoint. BWS token resolution and payload details are documented in [`docs/fleetdeck-v2.md`](../../../../docs/fleetdeck-v2.md). |
 
 The old `opencode-serve.service` and `opencode-tunnel-*` autossh units are no
-longer shipped. The `oc` shell function starts the standalone TUI API on the
-current node's templated WARP Mesh IP with `--port 4096 --model
-opencode-go/glm-5.3-flash`; autossh is no longer a node prerequisite.
+longer shipped. The `oc` shell function resolves the current node's WARP Mesh
+IP from the `CloudflareWARP` interface at launch (not from a templated
+`fleet.toml` value) and starts the standalone TUI API on it with `--port 4096
+--model opencode-go/glm-5.3-flash`; autossh is no longer a node prerequisite.
 
 ## SSH aliases
 
