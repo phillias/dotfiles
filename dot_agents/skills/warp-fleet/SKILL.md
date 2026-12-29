@@ -168,7 +168,7 @@ fleet-chat latest --node <peer> --session <id>
 ### Step 4: Remove autossh tunnel units (automatic)
 
 The autossh tunnel units are retired in dotfiles. A plain `chezmoi apply`
-removes them: `run_fleet-tunnels.sh` disables (`disable --now`) and deletes
+removes them: `run_fleet-opencode.sh` disables (`disable --now`) and deletes
 any deployed `opencode-tunnel-{primary,kali,kalione,oci1}.service`, then
 daemon-reloads. No manual stop/disable/rm is needed (a unit that fails to stop
 is kept and fails the apply for retry; see `dotfiles/refs/FLEET-TUNNELS.md`).
@@ -187,7 +187,7 @@ Same localhost:14xxx → remote:4096 forwarding, minus the SSH+autossh layer.
 
 - `autossh` removed from node prerequisites (setup.sh Phase 7b)
 - `opencode-tunnel-*.service` units and their `.chezmoiignore` self-ignores removed
-- `run_fleet-tunnels.sh` no longer enables tunnels; it retires deployed ones
+- `run_fleet-opencode.sh` no longer enables tunnels; it retires deployed ones
 - FLEET-TUNNELS.md rewritten for the mesh transport
 - Close #597
 
@@ -200,7 +200,7 @@ Same localhost:14xxx → remote:4096 forwarding, minus the SSH+autossh layer.
 - Captain gates: CIDR routes, Access apps, Gateway rules, WARP enrollment
   approval
 - Rollback: restoring autossh tunnels means reverting the retirement PR
-  (units, `.chezmoiignore` self-ignores, `run_fleet-tunnels.sh` enablement)
+  (units, `.chezmoiignore` self-ignores, `run_fleet-opencode.sh` enablement)
 
 ## WARP split tunnel behavior
 

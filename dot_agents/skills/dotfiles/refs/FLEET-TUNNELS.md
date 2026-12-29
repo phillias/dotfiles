@@ -31,7 +31,7 @@ an administrator's laptop.
 | `fleetdeck-push.service` + `fleetdeck-push.timer` | Every five minutes, pushes the fleetdeck v2 self-check, root disk status, and WARP peer-probe matrix to the Access-independent Worker ingest endpoint. BWS token resolution and payload details are documented in [`docs/fleetdeck-v2.md`](../../../../docs/fleetdeck-v2.md). |
 
 The four `opencode-tunnel-{primary,kali,kalione,oci1}.service` autossh units
-are no longer shipped. `run_fleet-tunnels.sh` (runs on every `chezmoi apply`)
+are no longer shipped. `run_fleet-opencode.sh` (runs on every `chezmoi apply`)
 disables and removes any tunnel unit still deployed on a host (a unit whose
 `disable --now` fails is kept and fails the apply, so the next apply retries),
 daemon-reloads, `enable --now`s `opencode-serve.service`, and fails the apply if
@@ -49,7 +49,7 @@ fleet.toml as a record of the retired tunnel's local port; nothing consumes it.
 ## Operations
 
 ```bash
-# after chezmoi apply on a node (run_fleet-tunnels.sh already ran):
+# after chezmoi apply on a node (run_fleet-opencode.sh already ran):
 systemctl --user restart opencode-serve.service
 
 # validate serve: 401 on /doc = auth required = healthy
