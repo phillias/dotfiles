@@ -858,13 +858,6 @@ if ! $IS_MAC && command -v systemctl &>/dev/null; then
             echo "WARN: $CFNAME enable --now returned non-zero (check BWS credentials)" >&2
         fi
     done
-    if [ -f "$HOME/.config/systemd/user/opencode-serve.service" ]; then
-        if systemctl --user enable --now opencode-serve.service 2>/dev/null; then
-            echo "==> opencode-serve: enabled"
-        else
-            echo "WARN: opencode-serve.service enable --now returned non-zero" >&2
-        fi
-    fi
     # Enable mesh DDNS timer for fleet mesh DNS
     if [ -f "$HOME/.config/systemd/user/mesh-ddns.timer" ]; then
         if systemctl --user enable --now mesh-ddns.timer 2>/dev/null; then
