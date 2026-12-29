@@ -1,7 +1,7 @@
 ---
 name: mise
 description: >
-  Fleet conventions for mise (mise-en-place), the version manager behind herdr,
+  Fleet conventions for mise (mise-en-place), the version manager behind
   claude, gh-axi, node and other CLI tools. Covers the upgrade flow (chezmoi
   pin -> chezmoi apply -> mise-sync reconcile -> latest alias re-points), the
   path strategy (shims for PATH discovery, installs/<tool>/latest/<bin> for
@@ -30,7 +30,7 @@ layout[5]{what,where}:
   mise binary,~/.local/bin/mise (per-host build — mise --version differs per host; do not expect parity)
   version pins,~/.config/mise/config.toml [tools] (chezmoi-managed)
   shims,~/.local/share/mise/shims/<tool> -> the mise binary (resolves by argv0)
-  installs,~/.local/share/mise/installs/<tool-id>/<version>/ (tool-id = declared id\, e.g. node or github-herdrdev-herdr)
+  installs,~/.local/share/mise/installs/<tool-id>/<version>/ (tool-id = declared id\, e.g. node)
   aliases,installs/<tool-id>/latest (-> newest installed) plus partial semver aliases (0.9\, 0) where applicable
 
 ## Golden rules
@@ -46,8 +46,8 @@ layout[5]{what,where}:
    deletes them on upgrade.
 4. **Never duplicate a shim** with an ad-hoc `~/.local/bin/<tool>` symlink —
    phantom-install detectors (e.g. moshi) report it as a second install.
-5. **Never use a tool's built-in self-updater under mise** (e.g. `herdr update`,
-   channel systems) — it fights the mise layout. Upgrades flow through the pin.
+5. **Never use a tool's built-in self-updater under mise** (including channel
+   systems) — it fights the mise layout. Upgrades flow through the pin.
 
 ## Upgrade flow
 
@@ -66,20 +66,14 @@ bumping the pin diverges them.
 
 Non-exec version probes (stat/readlink/file-content chains, as moshi uses)
 that follow a shim land on the mise ELF and report **mise's own CalVer** as
-the tool's version — e.g. "herdr (2026.9.1)" on a host whose `mise --version`
-is exactly 2026.9.1, next to a real herdr 0.9.0. Exec'ing the shim prints the
-truth. Diagnosis: compare the reported version to `mise --version` on that
-host; a match means shim chain, not a second install.
-
-Verified case study (2026-10-02, three hosts): memories
-`f-2026-10-03-moshi-phantom-double-herdr-install` and
-`h-2026-10-03-mise-path-strategy-shims-for-discovery-l`.
+the tool's version. Exec'ing the shim prints the truth. Diagnosis: compare the
+reported version to `mise --version` on that host; a match means shim chain,
+not a second install.
 
 ## Daemons / systemd
 
 Service units on this fleet keep a minimal `PATH=/usr/local/bin:/usr/bin:/bin`
-— daemons do not need the shims (the moshi-hook daemon works with zero herdr
-visible to it; the interactive session's herdr server serves the data).
+— daemons do not need the shims.
 
 If a daemon genuinely must call a mise-managed tool, point an env var at the
 `latest` alias via a systemd drop-in (drop-ins survive the tool rewriting its

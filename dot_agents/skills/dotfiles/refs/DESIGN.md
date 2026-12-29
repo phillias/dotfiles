@@ -60,8 +60,8 @@ kimi-facts[4]{layer,mechanism}:
     removed — the lane duplicated the shim and was dead on aarch64 hosts"
   "config","`private_dot_kimi-code/config.toml.tmpl` (gateway routes + custom headers in
     dot_zshenv.tmpl) and `private_dot_kimi-code/tui.toml` (client prefs) — tracked means the
-    PRISTINE non-worker state; firstmate's fm-kimi-turnend-hook.sh and herdr's agent-state hook
-    each install their own marker-delimited regions at spawn time and remove them at teardown.
+    PRISTINE non-worker state; firstmate's fm-kimi-turnend-hook.sh installs its
+    marker-delimited region at spawn time and removes it at teardown.
     The npm package still consumes both files: it resolves its data dir via $KIMI_CODE_HOME
     falling back to ~/.kimi-code (verified by kimi doctor + strace against 2.1.1)"
   "credentials","NEVER shipped — kimi rotates its OAuth access/refresh tokens in

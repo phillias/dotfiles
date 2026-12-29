@@ -22,7 +22,6 @@ flowchart TD
         subgraph AGENTS["Agent Ecosystem"]
             OC["OpenCode<br/>Primary TUI agent"]
             P["Pi<br/>Agent runtime"]
-            H["Herdr<br/>Session manager"]
         end
 
         subgraph CONFIG["Configuration"]
@@ -44,7 +43,6 @@ flowchart TD
 
     C --> OC
     C --> P
-    C --> H
 
     OC --> SK
     OC --> SEC
@@ -90,7 +88,7 @@ From the laptop: `et -u ubuntu et-oci1` (the `et-oci1` alias in `dot_ssh/private
 | Category | Components |
 |----------|-----------|
 | **Shell** | zsh, bash, tmux, screen, git |
-| **Agent Runtime** | OpenCode (50+ subagents, themes), Pi, Herdr |
+| **Agent Runtime** | OpenCode (50+ subagents, themes), Pi |
 | **Agent Skills** | 60+ synced skills (CE suite, AXI tools, Cloudflare, debugging, design) |
 | **Secrets** | All provider keys age-encrypted (Google, Cloudflare, Composio, Telegram, etc.) |
 | **Systemd** | fleetdeck v2 health push, catalog drift, self-improvement, telemetry, Cloudflare tunnel; hermes-managed units external (honcho scheduler retired) |

@@ -6,7 +6,7 @@ description: Fleet swarm coordination runbook for GitHub-issue-driven multi-node
 # swarm-runbook
 
 Coordination contract for fleet swarm activities (bws migration, sslh retirement,
-firstmate/no-mistakes/herdr upgrades, …). Refined 2026-11-07 from a full
+firstmate/no-mistakes upgrades, …). Refined 2026-11-07 from a full
 classification of every open/recent issue in dotfiles + selfhost.
 
 ## Node identity

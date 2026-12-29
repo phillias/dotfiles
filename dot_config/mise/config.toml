@@ -1,9 +1,7 @@
 # mise global tool manifest — declarative pins for npm-global CLI fleet.
 # System-owned runtimes (node, python, ruby, java) deliberately NOT declared:
 # the OS owns them; mise manages the packages below via its declared backends.
-# Runtime exceptions: rust (core backend, pinned below) — herdr plugins build
-# from source on install and a fresh machine cannot be assumed to have cargo;
-# and node (pinned below, 2026-12-11) — Debian's node build lacks the TS
+# Runtime exception: node (pinned below, 2026-12-11) — Debian's node build lacks the TS
 # type-stripper (amaro) that .pi extensions and firstmate's
 # bin/fm-branch-dispatch.mjs need to import .pi/extensions/lib/*.ts. The mise
 # shim precedes the inherited system PATH so the pinned runtime wins.
@@ -104,7 +102,7 @@ bitwarden-secrets-manager = "2.1.0"
 # breaking complications for house usage (v1.77 moved-base rebase merge,
 # v1.81 custody recovery, v1.83.1 memory-file protection, v1.83.2 stricter
 # test gates, v1.84 reviewer questions — docs-only ask-user pattern persists).
-# Upgraded via mise pin bump (never the in-tool self-updater — herdr lesson);
+# Upgraded via mise pin bump (never the in-tool self-updater);
 # stale 1.72-parked runs aborted first; `no-mistakes doctor` must re-verify
 # the fleet global config parses on 1.84.0; first post-upgrade run is the
 # validation run per the pi-pin precedent.
@@ -199,39 +197,13 @@ opencode = "1.19.0"
 "npm:opencode-telemetry" = "0.1.19"
 # opencode-models-discovery — auto-populate model lists from provider endpoints
 "npm:opencode-models-discovery" = "1.5.5"
-# herdr — agent terminal workspace manager (static binary via GitHub release)
-# mise guidance (applies to every pin in [tools]): path strategy + upgrade flow
-# live in the house skill ~/.agents/skills/mise/SKILL.md — bump pin ->
-# chezmoi apply (mise-sync installs; `latest` alias re-points) -> restart
-# daemons holding old binaries. Never in-tool self-updaters; never pin
-# versioned install dirs.
-"github:herdrdev/herdr" = "0.9.3"
-# herdr plugin deps (captain directive 2026-10-12): lazydocker TUI for
-# sudoeren/herdr-lazydocker; lazysql table toggle for baeroe/herdr-lazysql
-# (go: backend, built by the pinned go toolchain above); memex transcript
-# search TUI / herdr plugin from nicosuave.
-lazydocker = "0.25.2"
-"go:github.com/jorgerojas26/lazysql" = "0.6.0"
-"github:nicosuave/memex" = "0.27.1"
-# rust — cargo toolchain for herdr plugins built from source on install:
-# ezcorp-org/herdr-pc-ram-and-cpu-usage-overlay ([[build]] = cargo build
-# --release) and the cargo:difftastic pin below. 1.99.0 was installed via
-# mise core:rust (rustup-backed, links ~/.cargo/bin) but UNPINNED, so cargo
-# resolved only through not_found_system_fallback; a fresh machine had no
-# cargo for the plugin build. run_onchange_after_herdr-plugins puts the mise
-# shims first on PATH so herdr's build step uses this pin.
-rust = "1.99.0"
 # sqlite3 CLI needed for agent operations including opencode session queries and firstmate debugging.
 sqlite = "3.54.1"
-# fzf — Crokily/herdr-lazygit's settings and AI-commit panes. The plugin's
-# build downloads a private lazygit+fzf runtime; its panel.conf
-# RUNTIME_LAZYGIT_BIN / RUNTIME_FZF_BIN overrides (seeded by
-# run_onchange_after_herdr-plugins) point it at the mise shims instead.
-# 0.74.4 = the fzf version the plugin's v0.4.0 runtime is tested against.
+# fzf — terminal fuzzy finder.
 "aqua:junegunn/fzf" = "0.74.4"
 # agy — Antigravity CLI (Go binary TUI; firstmate-verified CREWMATE/SCOUT
 # harness, models via `agy models`, runs under the captain's signed-in Google
-# account). GitHub-release binary, pinned like herdr above.
+# account). GitHub-release binary, pinned like the other release binaries.
 "github:google-antigravity/antigravity-cli" = "1.2.16"
 # treehouse — firstmate worker worktree pool (GitHub-release binary; replaces the
 # standalone installer copy, the manifest now owns it)
