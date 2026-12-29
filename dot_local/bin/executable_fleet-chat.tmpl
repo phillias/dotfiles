@@ -117,8 +117,10 @@ load_nodes() {
   if [[ "$local_url" =~ ^http://([A-Za-z0-9_.-]+)\.mesh:4096$ ]]; then
     local_host="${BASH_REMATCH[1]}.mesh"
     if ! getent ahostsv4 "$local_host" >/dev/null 2>&1; then
-      mesh_ip=$(ip -4 -o addr show dev CloudflareWARP | awk '{split($4,a,"/"); print a[1]; exit}')
-      [[ -n "$mesh_ip" ]] && NODE_URL[local]="http://${mesh_ip}:4096"
+      mesh_ip=$(ip -4 -o addr show dev CloudflareWARP | awk '{split($4,a,"/"); print a[1]; exit}') || true
+      if [[ -n "$mesh_ip" ]]; then
+        NODE_URL[local]="http://${mesh_ip}:4096"
+      fi
     fi
   fi
 }
