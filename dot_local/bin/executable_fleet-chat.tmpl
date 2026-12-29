@@ -1,12 +1,12 @@
 {{ $hn := .chezmoi.hostname -}}
-{{- $meshIP := "" -}}
+{{- $fleetKey := "" -}}
 {{- range $name, $node := .fleet.nodes -}}
 {{- if eq $node.hostname $hn -}}
-{{- $meshIP = $node.mesh_ip -}}
+{{- $fleetKey = $name -}}
 {{- end -}}
 {{- end -}}
-{{- if eq $meshIP "" -}}
-{{ fail (printf "fleet mesh IP not found for hostname %q" $hn) }}
+{{- if eq $fleetKey "" -}}
+{{ fail (printf "fleet node key not found for hostname %q" $hn) }}
 {{- end -}}
 #!/usr/bin/env bash
 # fleet-chat — small adapter for the standalone opencode TUI mesh.
@@ -20,7 +20,7 @@ MAX_TEXT=1200
 # Remote nodes are reached over WARP mesh (<node>.mesh resolves via the
 # fleet dnsmasq); the autossh localhost tunnels (:14001-14004) are retired.
 DEFAULT_NODES=(
-  "local=http://{{ $meshIP }}:4096"
+  "local=http://{{ $fleetKey }}.mesh:4096"
   "primary=http://primary.mesh:4096"
   "kali=http://kali.mesh:4096"
   "kalione=http://kalione.mesh:4096"
@@ -108,6 +108,19 @@ load_nodes() {
   fi
   (( ${#NODES[@]} > 0 )) || \
     die "no nodes configured" "Set FLEET_CHAT_NODES or add entries to ${NODES_FILE/#$HOME/~}"
+
+  # Keep the local endpoint usable when dnsmasq is unavailable. The local
+  # hostname is the source-of-record endpoint; only its fallback is resolved
+  # from the interface at startup.
+  local local_url local_host mesh_ip
+  local_url="${NODE_URL[local]:-}"
+  if [[ "$local_url" =~ ^http://([A-Za-z0-9_.-]+)\.mesh:4096$ ]]; then
+    local_host="${BASH_REMATCH[1]}.mesh"
+    if ! getent ahostsv4 "$local_host" >/dev/null 2>&1; then
+      mesh_ip=$(ip -4 -o addr show dev CloudflareWARP | awk '{split($4,a,"/"); print a[1]; exit}')
+      [[ -n "$mesh_ip" ]] && NODE_URL[local]="http://${mesh_ip}:4096"
+    fi
+  fi
 }
 
 join_nodes() { local IFS=', '; printf '%s' "${NODES[*]}"; }
