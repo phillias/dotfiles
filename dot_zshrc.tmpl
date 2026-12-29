@@ -263,13 +263,24 @@ if [ -f /etc/zsh_command_not_found ]; then
 fi
 
 
+{{ $hn := .chezmoi.hostname -}}
+{{- $meshIP := "" -}}
+{{- range $key, $cfg := .fleet.nodes -}}
+{{- if eq $cfg.hostname $hn -}}
+{{- $meshIP = $cfg.mesh_ip -}}
+{{- end -}}
+{{- end -}}
+{{- if eq $meshIP "" -}}
+{{ fail (printf "fleet mesh IP not found for hostname %q" $hn) }}
+{{- end -}}
+
 # opencode
 export PATH=$HOME/.npm-global/bin:$PATH
 export PATH=$HOME/.opencode/bin:$PATH
 # oc: run a standalone opencode TUI on the fixed port 4096, rooted at the
 # firstmate project. The API is exposed to fleet peers over the WARP mesh.
 oc() {
-  (cd "$HOME/firstmate" && command opencode --port 4096 --hostname 0.0.0.0 \
+  (cd "$HOME/firstmate" && command opencode --port 4096 --hostname "{{ $meshIP }}" \
     "$@" --model opencode-go/glm-5.3-flash)
 }
 

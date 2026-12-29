@@ -73,8 +73,7 @@ sourcing conventions:
    consumes via `env_key = "CF_AI_GATEWAY_TOKEN"` with `shell_environment_policy`
    `inherit = "all"` in `~/.codex/config.toml`; opencode provider/MCP keys are
    rendered directly into `0600` `~/.config/opencode/opencode.json` from BWS via
-   chezmoi `bitwardenSecrets` (`dot_config/opencode/private_opencode.json.tmpl`),
-   while `opencode-serve` also harvests `CF_AI_GATEWAY_TOKEN` from the login env.
+   chezmoi `bitwardenSecrets` (`dot_config/opencode/private_opencode.json.tmpl`).
 3. **Skills follow the same single-source pattern** at `~/.agents/skills`:
    per-agent harnesses source them via **symlink farms**, e.g.
    `~/.claude/skills/<name> -> ../../.agents/skills/<name>`; other harnesses do

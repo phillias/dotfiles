@@ -147,9 +147,10 @@ exclude list.
 
 ## Step 2: standalone opencode TUI bind
 
-The `oc` shell function starts the TUI from `~/firstmate` with
-`--port 4096 --hostname 0.0.0.0 --model opencode-go/glm-5.3-flash`, so Mesh
-peers can reach its API and sessions use the opencode subscription model.
+The `oc` shell function starts the TUI from `~/firstmate` on the current
+node's templated WARP Mesh IP with `--port 4096 --model
+opencode-go/glm-5.3-flash`, so Mesh peers can reach its API and sessions use
+the opencode subscription model.
 
 The chezmoi hook `run_onchange_fleet-firewall.sh.tmpl` accepts TCP/4096 in
 iptables INPUT (from `.fleet.ports` in `.chezmoidata/fleet.toml`) and, when
@@ -165,8 +166,8 @@ Start it from a zsh session:
 oc
 ```
 
-Verify the bind. You want the listener to read `0.0.0.0:4096`, not
-`127.0.0.1:4096`:
+Verify the bind. You want the listener to read the node's `100.96.x.x:4096`
+WARP address, not `127.0.0.1:4096` or a public interface:
 
 ```bash
 ss -tlnp | grep 4096

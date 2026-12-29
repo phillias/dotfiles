@@ -157,3 +157,5 @@ firstmate/.opencode/opencode.json
 .config/opencode/opencode-serve.service
 .config/systemd/user/opencode-serve.service
 .local/bin/opencode-serve-env-harvest.sh
+.config/opencode/opencode-serve.json
+.config/opencode/opencode-serve.env
