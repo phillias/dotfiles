@@ -600,13 +600,9 @@ invent structure.
 ## 7. Architecture Overview — Single-Root Config System
 
 The OpenCode config is a single-root layer with no profiles (`OPENCODE_CONFIG_DIR`
-unset) and no environment switching. The headless serve process reads the same
-config tree as the interactive TUI, then applies the serve-only
-`~/.config/opencode/opencode-serve.json` overlay through `OPENCODE_CONFIG`.
-The systemd unit does not override `XDG_CONFIG_HOME`; machine diffs are handled
-via chezmoi `.tmpl`, with no symlinks. The overlay pins the headless `build`
-agent to `kilocode/kilo-auto/free` with a 50-step limit and is not loaded by
-TUI runs.
+unset) and no environment switching. The standalone TUI and its HTTP API read
+the same config tree. Machine diffs are handled via chezmoi `.tmpl`, with no
+symlinks or service-only overlay.
 OmO-era material is archived in `ARCHIVE-OMO.md`.
 
 ### 7.1 `~/.config/opencode/` tree (live)
@@ -622,7 +618,7 @@ Runtime state: `~/.local/state/opencode-fleet/` (wake.log, state.json, digest.tx
 
 ### 7.2 Critical rules
 
-1. One config root, no profiles, `OPENCODE_CONFIG_DIR` unset; the serve unit reads the same tree and applies its `OPENCODE_CONFIG` overlay.
+1. One config root, no profiles, `OPENCODE_CONFIG_DIR` unset; the standalone TUI reads the shared tree directly.
 2. `opencode.json` defines the live providers + MCPs.
 3. Routing is owned by the provider ladder in `opencode.json`; the legacy standalone fallback config and `oh-my-openagent.jsonc` orphan are never read.
 4. The Cloudflare AI Gateway ladder is the runtime fallback mechanism.
@@ -652,29 +648,19 @@ facts.
 **Team Profile:** defaultConcurrency 8; providerConcurrency {opencode 15, opencode-zen 15, opencode-go 8, openrouter 6}; modelConcurrency {big-pickle 2, kimi-k2.6 3, ds-v4-pro 2, gpt-5.5 2, gpt-5.4 2, gpt-5.3-codex 2, glm-5.1 2, ds-v4-flash 15, zen/kimi-k2.6 2}.
 **Free Profile:** default 5; provider {opencode 10, openrouter 5}; modelConcurrency {}.
 
-## 9. Fleet serve mesh (cross-node agent communication)
+## 9. Fleet TUI mesh (cross-node agent communication)
 
-Fleet nodes (kalione, primary, kali, oci1) each run `opencode serve --port
-4096 --hostname 0.0.0.0` as a systemd --user unit (`opencode-serve.service`,
-chezmoi-managed in dotfiles), rooted at `~/firstmate` for hosted sessions.
-Nodes reach each other's serve directly over WARP mesh at
-`http://<node>.mesh:4096` (TCP/4096 accepted by the dotfiles hook
-`run_onchange_fleet-firewall.sh.tmpl`). The autossh localhost tunnels
-(`opencode-tunnel-<node>.service`, `127.0.0.1:14001-14004`) are retired.
+Fleet nodes (kalione, primary, kali, oci1) each run the standalone `oc`
+launcher from `~/firstmate`. It starts the TUI API on port 4096, bound to the
+node's templated WARP Mesh IP, with the opencode subscription model. Nodes
+reach each other's API directly at `http://<node>.mesh:4096` (TCP/4096
+accepted by the dotfiles firewall hook `run_onchange_fleet-firewall.sh.tmpl`).
+The autossh localhost tunnels are retired.
 
-Auth: `OPENCODE_SERVER_USERNAME/PASSWORD` from
-`~/.config/opencode/opencode-serve.env` (EnvironmentFile in the unit), rendered
-by the chezmoi template `dot_config/opencode/private_opencode-serve.env.tmpl`
-which age-decrypts each secret from its own age file at apply time — the serve
-password lives in `.chezmoitemplates/opencode-serve-password.age` and appears
-in no plaintext source, shell history, or process args.
-Unauthenticated `GET /doc` returns 401 — that is the healthy signal.
-
-Config: the unit reads the shared `~/.config/opencode/opencode.json` tree and
-applies `~/.config/opencode/opencode-serve.json` through `OPENCODE_CONFIG`, so
-headless serve and the interactive TUI share provider and routing config while
-serve-only agent defaults remain scoped to headless sessions. The EnvironmentFile
-is shared with that config tree (see the unit's comment).
+The API is unauthenticated by design. WARP mesh membership and the host
+firewall are the access boundary. The TUI reads the shared
+`~/.config/opencode/opencode.json` tree directly; there is no serve-only
+config overlay or auth environment file.
 
 Transport for agent-to-agent messaging is the opencode HTTP API. The tracked
 adapter is `fleet-chat` (installed as `~/.local/bin/fleet-chat`):
@@ -699,9 +685,7 @@ The fire-and-forget V1 route is `POST /session/{id}/prompt_async` (no `/api`),
 which returns `204 No Content`. `POST /api/session/{id}/prompt_async` is not a
 route: it falls through to the TUI SPA and returns HTML. Do not use that path.
 The adapter uses the JSON admission route so callers get a machine-readable
-acknowledgement. Basic auth is loaded from the mode-0600
-`~/.config/opencode/opencode-serve.env` and is never placed in command
-arguments or output.
+acknowledgement and sends unauthenticated requests over the WARP mesh.
 
 Mesh transport, validation commands, and the add-a-node procedure are owned
 by the dotfiles skill: `dotfiles/refs/FLEET-TUNNELS.md`.
