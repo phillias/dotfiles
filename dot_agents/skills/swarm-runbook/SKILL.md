@@ -257,8 +257,8 @@ Rules:
   owns the desired state; fragments in the other repo are cross-linked and
   must not carry their own checkboxes for the same slice.
 - **Fleet variances** (arch/role/staleness): never assume a procedure is
-  node-uniform. ARM64 vs AMD64 package/distro differences (e.g. netdata noble
-  vs focal, selfhost#109), anchor vs edge roles, greenfield nodes without a
+  node-uniform. ARM64 vs AMD64 package/distro differences (e.g. noble vs
+  focal packages, selfhost#109), anchor vs edge roles, greenfield nodes without a
   migration baseline, and per-node `__<server>` key suffixes all require the
   node matrix row to state the variance explicitly.
 
