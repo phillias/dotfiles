@@ -49,8 +49,8 @@ fleet.toml as a record of the retired tunnel's local port; nothing consumes it.
 # start the standalone fleet API from a node:
 oc
 
-# validate the unauthenticated TUI API
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4096/doc
+# validate the unauthenticated TUI API on this node's WARP address
+curl -s -o /dev/null -w '%{http_code}\n' http://<this-node-mesh-ip>:4096/doc
 
 # validate a remote serve over the mesh
 curl -s -o /dev/null -w '%{http_code}\n' http://primary.mesh:4096/doc

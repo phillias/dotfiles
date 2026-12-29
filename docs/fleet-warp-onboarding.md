@@ -176,7 +176,7 @@ ss -tlnp | grep 4096
 Also confirm the unauthenticated API answers:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4096/doc
+curl -s -o /dev/null -w '%{http_code}\n' http://<this-node-mesh-ip>:4096/doc
 ```
 
 ## Step 3: fleet-chat nodes
@@ -197,7 +197,7 @@ Add the new node using its Mesh IP from Step 1f:
 
 ```bash
 # ~/.config/opencode/fleet-chat.nodes  (on every peer that must reach the node)
-local=http://127.0.0.1:4096
+local=http://<this-node-mesh-ip>:4096
 primary=http://primary.mesh:4096
 kali=http://kali.mesh:4096
 kalione=http://kalione.mesh:4096

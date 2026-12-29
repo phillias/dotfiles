@@ -24,7 +24,8 @@ Output is human-readable tables by default; `--toon` forces TOON rows and `--jso
 
 Nodes resolve from `$FLEET_CHAT_NODES` (space-separated `name=url` pairs), then the
 `$FLEET_CHAT_NODES_FILE` file (default `~/.config/opencode/fleet-chat.nodes`), then the built-in map
-(`local=127.0.0.1:4096`, `primary`/`kali`/`kalione`/`oci1` = `http://<node>.mesh:4096`).
+(`local=http://<this-node-mesh-ip>:4096`, `primary`/`kali`/`kalione`/`oci1` =
+`http://<node>.mesh:4096`).
 The mesh API is unauthenticated; WARP mesh membership and the host firewall provide the
 transport boundary.
 

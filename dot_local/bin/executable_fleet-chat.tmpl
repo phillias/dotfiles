@@ -1,3 +1,13 @@
+{{ $hn := .chezmoi.hostname -}}
+{{- $meshIP := "" -}}
+{{- range $name, $node := .fleet.nodes -}}
+{{- if eq $node.hostname $hn -}}
+{{- $meshIP = $node.mesh_ip -}}
+{{- end -}}
+{{- end -}}
+{{- if eq $meshIP "" -}}
+{{ fail (printf "fleet mesh IP not found for hostname %q" $hn) }}
+{{- end -}}
 #!/usr/bin/env bash
 # fleet-chat — small adapter for the standalone opencode TUI mesh.
 set -euo pipefail
@@ -10,7 +20,7 @@ MAX_TEXT=1200
 # Remote nodes are reached over WARP mesh (<node>.mesh resolves via the
 # fleet dnsmasq); the autossh localhost tunnels (:14001-14004) are retired.
 DEFAULT_NODES=(
-  "local=http://127.0.0.1:4096"
+  "local=http://{{ $meshIP }}:4096"
   "primary=http://primary.mesh:4096"
   "kali=http://kali.mesh:4096"
   "kalione=http://kalione.mesh:4096"
