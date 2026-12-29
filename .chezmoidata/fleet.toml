@@ -111,7 +111,7 @@
         hostname = "oci1"
         role = "prod-edge"
         lan_ip = "10.0.0.245"
-        mesh_ip = "100.96.0.8"
+        mesh_ip = "100.96.0.11"
         tunnel_id = "d5142bb1-74f1-414c-b57a-da7cd03d9515"
         ssh_alias = "fleet-oci"
         access_host = "ssh.phillias.net"

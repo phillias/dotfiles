@@ -148,9 +148,9 @@ exclude list.
 ## Step 2: standalone opencode TUI bind
 
 The `oc` shell function starts the TUI from `~/firstmate` on the current
-node's templated WARP Mesh IP with `--port 4096 --model
-opencode-go/glm-5.3-flash`, so Mesh peers can reach its API and sessions use
-the opencode subscription model.
+node's WARP Mesh IP, resolved from the `CloudflareWARP` interface at launch,
+with `--port 4096 --model opencode-go/glm-5.3-flash`, so Mesh peers can reach
+its API and sessions use the opencode subscription model.
 
 The chezmoi hook `run_onchange_fleet-firewall.sh.tmpl` accepts TCP/4096 in
 iptables INPUT (from `.fleet.ports` in `.chezmoidata/fleet.toml`) and, when
@@ -193,16 +193,16 @@ Format: one `name=url` per line. Blank lines and lines beginning with `#` are
 ignored. The name must match `[A-Za-z0-9_.-]+`; the URL must be
 `http://` or `https://`.
 
-Add the new node using its Mesh IP from Step 1f:
+Add the new node using its fleet node key:
 
 ```bash
 # ~/.config/opencode/fleet-chat.nodes  (on every peer that must reach the node)
-local=http://<this-node-mesh-ip>:4096
+local=http://<this-node>.mesh:4096
 primary=http://primary.mesh:4096
 kali=http://kali.mesh:4096
 kalione=http://kalione.mesh:4096
 oci1=http://oci1.mesh:4096
-newton=http://<mesh-ip>:4096
+newton=http://newton.mesh:4096
 ```
 
 Create the file if it does not exist. If `FLEET_CHAT_NODES` is set in the
