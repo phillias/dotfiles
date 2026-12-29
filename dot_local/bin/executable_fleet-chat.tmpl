@@ -1,17 +1,26 @@
+{{ $hn := .chezmoi.hostname -}}
+{{- $meshIP := "" -}}
+{{- range $name, $node := .fleet.nodes -}}
+{{- if eq $node.hostname $hn -}}
+{{- $meshIP = $node.mesh_ip -}}
+{{- end -}}
+{{- end -}}
+{{- if eq $meshIP "" -}}
+{{ fail (printf "fleet mesh IP not found for hostname %q" $hn) }}
+{{- end -}}
 #!/usr/bin/env bash
-# fleet-chat — small, secret-safe adapter for the fleet opencode serve mesh.
+# fleet-chat — small adapter for the standalone opencode TUI mesh.
 set -euo pipefail
 
 BIN_PATH="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/$(basename -- "${BASH_SOURCE[0]}")"
-DESCRIPTION="Send and inspect agent messages across the fleet opencode serve mesh"
-AUTH_ENV="${OPENCODE_SERVE_ENV:-${HOME}/.config/opencode/opencode-serve.env}"
-NODES_FILE="$(dirname -- "$AUTH_ENV")/fleet-chat.nodes"
+DESCRIPTION="Send and inspect agent messages across the fleet TUI mesh"
+NODES_FILE="${FLEET_CHAT_NODES_FILE:-${HOME}/.config/opencode/fleet-chat.nodes}"
 MAX_TEXT=1200
 
 # Remote nodes are reached over WARP mesh (<node>.mesh resolves via the
 # fleet dnsmasq); the autossh localhost tunnels (:14001-14004) are retired.
 DEFAULT_NODES=(
-  "local=http://127.0.0.1:4096"
+  "local=http://{{ $meshIP }}:4096"
   "primary=http://primary.mesh:4096"
   "kali=http://kali.mesh:4096"
   "kalione=http://kalione.mesh:4096"
@@ -25,7 +34,7 @@ NODES_LOADED=0
 die() { echo "error: $1"; [[ -n "${2:-}" ]] && echo "help: $2"; exit "${3:-1}"; }
 usage() {
   cat <<'EOF'
-fleet-chat — send and inspect agent messages across the fleet opencode serve mesh
+fleet-chat — send and inspect agent messages across the fleet TUI mesh
 
 Usage:
   fleet-chat list-nodes [--toon] [--json]
@@ -42,8 +51,8 @@ latest truncates long text at --max-text chars (default 1200); --full disables
 truncation and cannot be combined with --max-text.
 
 Nodes come from FLEET_CHAT_NODES ("name=url" pairs separated by spaces), else
-from a fleet-chat.nodes file next to the auth env file (one "name=url" per
-line, "#" comments and blank lines ignored), else the built-in map.
+from FLEET_CHAT_NODES_FILE (one "name=url" per line, "#" comments and blank
+lines ignored), else the built-in map. The mesh API is unauthenticated.
 session-list reads GET /api/session on the node.
 EOF
 }
@@ -103,32 +112,15 @@ load_nodes() {
 
 join_nodes() { local IFS=', '; printf '%s' "${NODES[*]}"; }
 
-load_auth() {
-  [[ -r "$AUTH_ENV" ]] || \
-    die "auth environment file is not readable: ${AUTH_ENV/#$HOME/~}" "Fix the serve EnvironmentFile or set OPENCODE_SERVE_ENV"
-  local mode
-  mode=$(stat -c '%a' "$AUTH_ENV" 2>/dev/null || true)
-  [[ "$mode" == 600 ]] || die "auth environment file must be mode 0600" "chmod 600 ${AUTH_ENV/#$HOME/~}"
-  set -a
-  # shellcheck disable=SC1090
-  . "$AUTH_ENV"
-  set +a
-  [[ -n "${OPENCODE_SERVER_USERNAME:-}" && -n "${OPENCODE_SERVER_PASSWORD:-}" ]] || \
-    die "serve credentials are missing from the auth environment file"
-  USERNAME="$OPENCODE_SERVER_USERNAME"
-  PASSWORD="$OPENCODE_SERVER_PASSWORD"
-  unset OPENCODE_SERVER_USERNAME OPENCODE_SERVER_PASSWORD
-}
-
 request() {
   local method="$1" url="$2" body="${3:-}" output="$4" status
   if [[ -n "$body" ]]; then
-    status=$(curl --silent --show-error --config <(printf 'user = "%s:%s"\n' "$USERNAME" "$PASSWORD") \
-      --connect-timeout 5 --max-time 30 -X "$method" -H 'content-type: application/json' \
+    status=$(curl --silent --show-error --connect-timeout 5 --max-time 30 -X "$method" \
+      -H 'content-type: application/json' \
       --data-binary "$body" -o "$output" -w '%{http_code}' "$url" 2>/dev/null) || status="000"
   else
-    status=$(curl --silent --show-error --config <(printf 'user = "%s:%s"\n' "$USERNAME" "$PASSWORD") \
-      --connect-timeout 5 --max-time 30 -X "$method" -o "$output" -w '%{http_code}' "$url" 2>/dev/null) || status="000"
+    status=$(curl --silent --show-error --connect-timeout 5 --max-time 30 -X "$method" \
+      -o "$output" -w '%{http_code}' "$url" 2>/dev/null) || status="000"
   fi
   printf '%s' "$status"
 }
@@ -153,7 +145,6 @@ list_nodes() {
     esac
   done
   load_nodes
-  load_auth
   if [[ "$format" == "json" ]]; then
     local rows=() row_version
     for node in "${NODES[@]}"; do
@@ -210,7 +201,7 @@ send_prompt() {
   done
   [[ -n "$node" ]] || die "--node is required" "fleet-chat send --node <name> --prompt <text>"
   [[ -n "$prompt" ]] || die "--prompt is required" "fleet-chat send --node <name> --prompt <text>"
-  url=$(node_url "$node"); load_auth
+  url=$(node_url "$node")
   if [[ -z "$session" ]]; then
     create_body='{}'
     response=$(mktemp); status=$(request POST "$url/api/session" "$create_body" "$response")
@@ -269,7 +260,7 @@ latest() {
   (( full && max_set )) && die "cannot combine --full with --max-text" "Use one or the other" 2
   [[ -n "$node" && -n "$session" ]] || \
     die "--node and --session are required" "fleet-chat latest --node <name> --session <id>"
-  url=$(node_url "$node"); load_auth; body=$(mktemp)
+  url=$(node_url "$node"); body=$(mktemp)
   status=$(request GET "$url/api/session/$session/message" '' "$body")
   [[ "$status" == 2* ]] || die "message read failed (HTTP $status)" "Check the node and session id"
   message_id=$(jq -r '[.data[]? | select(.type == "assistant")] | last | .id // empty' "$body" 2>/dev/null || true)
@@ -338,7 +329,7 @@ session_list() {
   done
   [[ -n "$node" ]] || \
     die "--node is required" "fleet-chat session-list --node <name>"
-  url=$(node_url "$node"); load_auth; body=$(mktemp)
+  url=$(node_url "$node"); body=$(mktemp)
   status=$(request GET "$url/api/session" '' "$body")
   [[ "$status" == 2* ]] || die "session list failed (HTTP $status)" "Check the node name with fleet-chat list-nodes"
   jq -e 'type == "object" or type == "array"' "$body" >/dev/null 2>&1 || \

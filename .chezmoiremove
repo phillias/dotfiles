@@ -146,3 +146,16 @@ firstmate/.opencode/opencode.json
 # manifest artifacts and node_modules leftovers to avoid fleet confusion.
 .bun/install/global/node_modules/@oh-my-pi
 .bun/install/global/node_modules/pi-coding-agent
+
+# Retired: opencode-serve (2026-12-29, captain decision). The old headless
+# unit was OOM-capped (MemoryMax) and repeatedly killed; the captain now runs a
+# standalone `opencode --port 4096` TUI (zsh `oc` alias). Entries remove the
+# stale Oct 30 web-mode 38889 unit, the user-level systemd unit, and the
+# ExecStartPre harvest script on machines that still have them. Inert no-ops
+# once targets are gone — sweep in ~30 days (after 2027-01-28). The old env
+# file is no longer consumed: the standalone TUI API is unauthenticated.
+.config/opencode/opencode-serve.service
+.config/systemd/user/opencode-serve.service
+.local/bin/opencode-serve-env-harvest.sh
+.config/opencode/opencode-serve.json
+.config/opencode/opencode-serve.env

@@ -746,7 +746,7 @@ if [ ! -f "$AGE_KEY_FILE" ]; then
     CHEZMOI_APPLY_OPTS="--keep-going"
 fi
 
-# zsh dotfiles (dot_zshenv.tmpl -> ~/.zshenv, dot_zshrc -> ~/.zshrc) are
+# zsh dotfiles (dot_zshenv.tmpl -> ~/.zshenv, dot_zshrc.tmpl -> ~/.zshrc) are
 # unconditional. Fail here, before apply, if the interpreter is still missing.
 if ! command -v zsh >/dev/null 2>&1; then
     echo "ERROR: zsh is not installed. Refusing to apply zsh dotfiles (~/.zshrc, ~/.zshenv)." >&2
@@ -760,7 +760,7 @@ chezmoi apply $CHEZMOI_APPLY_OPTS
 # Phase 7b — Fleet SSH mesh enrollment
 # ═══════════════════════════════════════════════════════════════════
 #
-# Greenfield provisioning for the fleet SSH mesh and opencode serve
+# Greenfield provisioning for the fleet SSH mesh and standalone opencode TUI
 # (dot_agents/skills/dotfiles/refs/FLEET-TUNNELS.md). Runs AFTER the
 # Phase 7 apply so the data-driven fleet-* SSH aliases (rendered from
 # .chezmoidata/fleet.toml .fleet.nodes) exist in ~/.ssh/config. The
@@ -773,10 +773,7 @@ chezmoi apply $CHEZMOI_APPLY_OPTS
 #   3. cross-node authorized_keys — every fleet node's chezmoi@* deploy
 #      key (registered on phillias/dotfiles in Phase 2/8b) is appended
 #      here, so every other node can SSH in
-#   4. enable opencode-serve and fail if any deployed opencode unit is
-#      still disabled
-# Probe and key-sync failures are reported, not fatal. A deployed
-# opencode unit that is still disabled fails setup.
+# Probe and key-sync failures are reported, not fatal.
 
 if ! $IS_MAC; then
     # ── 15b. dnsmasq ────────────────────────────────────────────
@@ -858,13 +855,6 @@ if ! $IS_MAC && command -v systemctl &>/dev/null; then
             echo "WARN: $CFNAME enable --now returned non-zero (check BWS credentials)" >&2
         fi
     done
-    if [ -f "$HOME/.config/systemd/user/opencode-serve.service" ]; then
-        if systemctl --user enable --now opencode-serve.service 2>/dev/null; then
-            echo "==> opencode-serve: enabled"
-        else
-            echo "WARN: opencode-serve.service enable --now returned non-zero" >&2
-        fi
-    fi
     # Enable mesh DDNS timer for fleet mesh DNS
     if [ -f "$HOME/.config/systemd/user/mesh-ddns.timer" ]; then
         if systemctl --user enable --now mesh-ddns.timer 2>/dev/null; then
@@ -872,19 +862,6 @@ if ! $IS_MAC && command -v systemctl &>/dev/null; then
         else
             echo "WARN: mesh-ddns.timer enable --now returned non-zero" >&2
         fi
-    fi
-    # Deployed-but-disabled is the greenfield gap. Fail visibly.
-    OPENCODE_DISABLED=0
-    for TUNIT in "$HOME/.config/systemd/user"/opencode-*.service; do
-        [ -f "$TUNIT" ] || continue
-        TNAME=$(basename "$TUNIT")
-        if ! systemctl --user is-enabled "$TNAME" >/dev/null 2>&1; then
-            echo "ERROR: ${TNAME} is deployed but not enabled" >&2
-            OPENCODE_DISABLED=1
-        fi
-    done
-    if [ "$OPENCODE_DISABLED" -ne 0 ]; then
-        exit 1
     fi
 fi
 

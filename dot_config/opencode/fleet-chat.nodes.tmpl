@@ -1,9 +1,18 @@
 # Fleet chat node endpoints — managed by chezmoi.
 # Uses .mesh hostnames resolved by dnsmasq (WARP Mesh IPs).
-# The local entry always points to the loopback opencode-serve instance.
+# The local entry always points to the standalone opencode TUI API.
 #
 # Format: <name>=http://<host>:<port>
-local=http://127.0.0.1:4096
+{{ $meshIP := "" -}}
+{{- range $name, $node := .fleet.nodes -}}
+{{- if eq $node.hostname $.chezmoi.hostname -}}
+{{- $meshIP = $node.mesh_ip -}}
+{{- end }}
+{{- end -}}
+{{- if eq $meshIP "" -}}
+{{ fail (printf "fleet mesh IP not found for hostname %q" .chezmoi.hostname) }}
+{{- end -}}
+local=http://{{ $meshIP }}:4096
 {{- range $name, $node := .fleet.nodes }}
 {{- if or (ne $node.hostname $.chezmoi.hostname) (eq $name "kali") }}
 {{ $name }}=http://{{ $name }}.mesh:4096

@@ -1,7 +1,7 @@
 # Fleet WARP Onboarding — Greenfield Node Runbook
 
 Bringing a new Linux node into the WARP Mesh fleet: enroll the WARP client in
-Cloudflare Zero Trust, expose `opencode serve` on the node's Mesh IP, and
+Cloudflare Zero Trust, expose the standalone opencode TUI API on the node's Mesh IP, and
 register the node in every peer's `fleet-chat.nodes`.
 
 Three steps, in order. Each has a verification gate — do not proceed to the
@@ -39,7 +39,7 @@ bws-axi secret phillias WARP_FLEET_ENROLLMENT_CLIENT_SECRET --full
 `fleet-*` SSH aliases already present in `~/.ssh/config` if the node is also
 reached over SSH.
 
-**Target port free** — the node's `opencode serve` will bind `:4096`. Confirm
+**Target port free** — the standalone `oc` launcher will bind `:4096`. Confirm
 nothing else holds it: `ss -tlnp | grep 4096` should print nothing (or only
 the serve you are about to restart).
 
@@ -145,23 +145,12 @@ Note the WARP split-tunnel default is **Exclude** mode with RFC 1918 ranges
 services therefore keep working, and the Mesh routes are additive to that
 exclude list.
 
-## Step 2: opencode-serve bind
+## Step 2: standalone opencode TUI bind
 
-`opencode serve` must listen on `0.0.0.0` so Mesh peers can reach it. A
-`127.0.0.1` bind makes the port invisible off-box even when the Mesh route is
-correct.
-
-The unit is `~/.config/systemd/user/opencode-serve.service` on the node (the
-chezmoi source is `dot_config/systemd/user/opencode-serve.service`). Edit the
-`ExecStart` line:
-
-```ini
-# before
-ExecStart=%h/.local/share/mise/shims/opencode serve --port 4096 --hostname 127.0.0.1 --log-level WARN
-
-# after
-ExecStart=%h/.local/share/mise/shims/opencode serve --port 4096 --hostname 0.0.0.0 --log-level WARN
-```
+The `oc` shell function starts the TUI from `~/firstmate` on the current
+node's templated WARP Mesh IP with `--port 4096 --model
+opencode-go/glm-5.3-flash`, so Mesh peers can reach its API and sessions use
+the opencode subscription model.
 
 The chezmoi hook `run_onchange_fleet-firewall.sh.tmpl` accepts TCP/4096 in
 iptables INPUT (from `.fleet.ports` in `.chezmoidata/fleet.toml`) and, when
@@ -171,45 +160,34 @@ are unthrottled and exempt loopback and Docker bridge sources; omitting
 `/etc/iptables/rules.v4`, so a node that has run `chezmoi apply` needs no
 manual firewall change.
 
-Then reload and restart:
+Start it from a zsh session:
 
 ```bash
-systemctl --user daemon-reload
-systemctl --user restart opencode-serve.service
-systemctl --user is-active opencode-serve.service
+oc
 ```
 
-Verify the bind. You want the serve line to read `0.0.0.0:4096`, not
-`127.0.0.1:4096`:
+Verify the bind. You want the listener to read the node's `100.96.x.x:4096`
+WARP address, not `127.0.0.1:4096` or a public interface:
 
 ```bash
 ss -tlnp | grep 4096
 ```
 
-Also confirm the service answers (401 on `/doc` = auth required = healthy):
+Also confirm the unauthenticated API answers:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4096/doc
+curl -s -o /dev/null -w '%{http_code}\n' http://<this-node-mesh-ip>:4096/doc
 ```
-
-> **Gotcha.** The committed chezmoi source already carries `--hostname
-> 0.0.0.0` on the default branch (changed 2026-11-14 for #577). A freshly
-> applied node therefore usually needs only the `daemon-reload` + restart, and
-> the edit is a no-op. Check the deployed unit before editing — do not assume
-> either value. A host that has drifted back to `127.0.0.1` (local edit,
-> reverted branch) is the real case this step exists for.
 
 ## Step 3: fleet-chat nodes
 
 `fleet-chat`'s built-in map already covers the core nodes over Mesh
 (`primary`, `kali`, `kalione`, `oci1` at `http://<node>.mesh:4096`). A node
 outside that map needs a `fleet-chat.nodes` entry (or a map update in
-`dot_local/bin/executable_fleet-chat`).
+`dot_local/bin/executable_fleet-chat.tmpl`).
 
-Every node that should reach the new node keeps a `fleet-chat.nodes` file next
-to its serve auth env — by default
-`~/.config/opencode/fleet-chat.nodes` (i.e. alongside
-`~/.config/opencode/opencode-serve.env`).
+Every node that should reach the new node keeps a `fleet-chat.nodes` file at
+`~/.config/opencode/fleet-chat.nodes`.
 
 Format: one `name=url` per line. Blank lines and lines beginning with `#` are
 ignored. The name must match `[A-Za-z0-9_.-]+`; the URL must be
@@ -219,7 +197,7 @@ Add the new node using its Mesh IP from Step 1f:
 
 ```bash
 # ~/.config/opencode/fleet-chat.nodes  (on every peer that must reach the node)
-local=http://127.0.0.1:4096
+local=http://<this-node-mesh-ip>:4096
 primary=http://primary.mesh:4096
 kali=http://kali.mesh:4096
 kalione=http://kalione.mesh:4096
@@ -243,9 +221,8 @@ fleet-chat list-nodes
 
 The new node should appear with status `healthy`.
 
-> `fleet-chat` reads its auth from `~/.config/opencode/opencode-serve.env`,
-> which must be mode `0600`; if `list-nodes` dies on permissions, fix the mode
-> rather than the node entries.
+> `fleet-chat` uses unauthenticated mesh requests; WARP membership and the host
+> firewall are the access boundary.
 
 ## Verification
 

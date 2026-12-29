@@ -263,26 +263,25 @@ if [ -f /etc/zsh_command_not_found ]; then
 fi
 
 
+{{ $hn := .chezmoi.hostname -}}
+{{- $meshIP := "" -}}
+{{- range $key, $cfg := .fleet.nodes -}}
+{{- if eq $cfg.hostname $hn -}}
+{{- $meshIP = $cfg.mesh_ip -}}
+{{- end -}}
+{{- end -}}
+{{- if eq $meshIP "" -}}
+{{ fail (printf "fleet mesh IP not found for hostname %q" $hn) }}
+{{- end -}}
+
 # opencode
 export PATH=$HOME/.npm-global/bin:$PATH
 export PATH=$HOME/.opencode/bin:$PATH
-# oc: attach to the local opencode serve using the chezmoi-rendered
-# basic-auth env file; fall back to a plain opencode run.
-# Credentials are exported as env vars, never passed as CLI flags:
-# -u/-p land in argv, which is world-readable via ps/procps.
+# oc: run a standalone opencode TUI on the fixed port 4096, rooted at the
+# firstmate project. The API is exposed to fleet peers over the WARP mesh.
 oc() {
-  local env_file="$HOME/.config/opencode/opencode-serve.env"
-  local url="http://127.0.0.1:${OPENCODE_SERVE_PORT:-4096}"
-  if [[ -r "$env_file" ]] \
-    && grep -q '^OPENCODE_SERVER_USERNAME=' "$env_file" \
-    && grep -q '^OPENCODE_SERVER_PASSWORD=' "$env_file"; then
-    if OPENCODE_SERVER_USERNAME="$(grep '^OPENCODE_SERVER_USERNAME=' "$env_file" | head -n1 | cut -d= -f2-)" \
-      OPENCODE_SERVER_PASSWORD="$(grep '^OPENCODE_SERVER_PASSWORD=' "$env_file" | head -n1 | cut -d= -f2-)" \
-      command opencode attach "$url" "$@" 2>/dev/null; then
-      return
-    fi
-  fi
-  command opencode "$@"
+  (cd "$HOME/firstmate" && command opencode --port 4096 --hostname "{{ $meshIP }}" \
+    "$@" --model opencode-go/glm-5.3-flash)
 }
 
 # bun completions
