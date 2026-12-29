@@ -1,7 +1,7 @@
-# dotfiles has no CI workflow on this repo.
-# Declare no_ci so the gate treats an empty forge checks response as all-passed
-# instead of waiting for checks that never register.
-no_ci: true
+# (2026-12-28) no_ci: true removed — it was declared 2026-08-18 as "no CI
+# workflow on this repo", but ci.yml exists and has been actively maintained
+# since that same date. With no_ci set, the gate treats an empty forge checks
+# response as all-passed, which would have masked a missing CI report on a PR.
 
 commands:
   test: scripts/no-mistakes-test.sh
@@ -18,10 +18,10 @@ test:
   evidence:
     store_in_repo: false
 
-# --- CI replay-workflow hardening pattern (documentation only; dotfiles stays
-# no_ci: true and its existing CI surface is structural/tool-config-only, with
-# NO PR-code-checkout steps today). For the next repo that adopts a PR-review
-# job, the hardened pattern is:
+# --- CI replay-workflow hardening pattern (documentation only). dotfiles has
+# an active CI workflow (ci.yml since 2026-08-18); today its surface is
+# structural/tool-config-only, with NO PR-code-checkout steps. For the next
+# repo that adopts a PR-review job, the hardened pattern is:
 #   1. PR-triggered jobs (pull_request) must pin the action SHAs, not branch
 #      tags (actions/checkout@<sha>), and reuse a repo-own runner set.
 #   2. Never check out PR head with full write tokens: checkout uses
@@ -34,7 +34,7 @@ test:
 #   4. Gate commands (scripts/validate.sh, semgrep, gitleaks) are invoked from
 #      a single repo-owned script so tool config lives in the repo, not in
 #      inline CI YAML.
-# Keep this block next to the no_ci declaration so the two are read together.
+# Keep this block next to the CI surface it documents.
 
 # (2026-09-02 stale-path incident) This repo's apply target is the ENTIRE home
 # directory of every fleet host that runs chezmoi against it. No pipeline step
