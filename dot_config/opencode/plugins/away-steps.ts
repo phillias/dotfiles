@@ -40,11 +40,13 @@ function runTick(reason: string): void {
     (err, stdout, stderr) => {
       inFlight = false;
       if (err) {
-        console.error(`[away-steps] tick (${reason}) failed:`, err.message);
+        // Constant format string (interpolated values passed as args) so a
+        // value can never be read as a format specifier.
+        console.error("[away-steps] tick (%s) failed:", reason, err.message);
         return;
       }
       const out = `${stdout ?? ""}${stderr ?? ""}`.trim();
-      if (out) console.log(`[away-steps] tick (${reason}): ${out}`);
+      if (out) console.log("[away-steps] tick (%s): %s", reason, out);
     },
   );
 }
