@@ -1,0 +1,189 @@
+#!/bin/bash
+# opencode-steps - swap the opencode primary agent's steps cap with the
+# firstmate away posture, from the user-config surface only.
+#
+# WHY. OpenCode's agent config key `steps` caps the tool-call iterations of an
+# agent turn (binary default applies when absent). Firstmate away mode runs
+# long supervision turns, so this home raises the cap while the away-posture
+# record stands and restores the ordinary value when it ends. The cap is a
+# per-turn allowance, not a safety control: away mode's real safety set (the
+# never-set, merge locks, spend cap in firstmate's fm-afk-contract.sh) is
+# untouched. This script is deliberately OUTSIDE firstmate's tracked tree:
+# captain constraint 2026-12-31 - user config surfaces only, no upstream
+# feature/fork of firstmate or opencode.
+#
+# TRIGGER. `enter` and `restore` key off firstmate's away record read as a
+# command (the FM_AFK_CONTRACT_CMD pattern): bin/fm-afk-contract.sh mode
+# prints away|quiet, rc 1 with no record. Only `away` swaps; `quiet` (captain
+# present) and no record restore. Firstmate homes on other harnesses are a
+# silent no-op.
+#
+# VALUES. Ordinary cap: $FM_HOME/config/opencode-steps (bare positive int,
+# default 10000). Away cap: --away <n> or default 25000. The pre-away live
+# value is recorded in $FM_HOME/state/.opencode-steps-away so restore is
+# idempotent without flags.
+#
+# SCHEDULE. Run from the user cron (or manually). Cron lines live in this
+# user's crontab, dotfiles-managed comment reference:
+#   */2 * * * * $HOME/.local/bin/opencode-steps tick
+# `tick` = refresh: raise while away stands, restore otherwise.
+#
+# Usage:
+#   opencode-steps enter [--away <n>]   Raise the cap while away.
+#   opencode-steps restore              Restore the ordinary cap.
+#   opencode-steps tick                 Refresh: enter or restore by record.
+#   opencode-steps status               Print the current swap state.
+#
+# Seams for tests: FM_OPENCODE_CONFIG overrides the rendered config path,
+# FM_STEPS_AWAY_FILE the away state file, FM_STEPS_FM_HOME the firstmate home.
+set -u
+
+FM_STEPS_FM_HOME="${FM_STEPS_FM_HOME:-$HOME/firstmate}"
+FM_STEPS_CONFIG="${FM_CONFIG_OVERRIDE:-$FM_STEPS_FM_HOME/config}"
+FM_STEPS_CONTRACT="${FM_STEPS_FM_HOME}/bin/fm-afk-contract.sh"
+FM_STEPS_STATE="${FM_STATE_OVERRIDE:-$FM_STEPS_FM_HOME/state}"
+
+FM_STEPS_DEFAULT_NORMAL=10000
+FM_STEPS_DEFAULT_AWAY=25000
+
+fm_steps_log() { printf 'opencode-steps: %s\n' "$1" >&2; }
+fm_steps_fail() { fm_steps_log "$1"; return 1; }
+
+fm_steps_away_capable() {  # true only when the record exists and reads away
+  [ -x "$FM_STEPS_CONTRACT" ] || return 1
+  [ "$("$FM_STEPS_CONTRACT" mode 2>/dev/null)" = away ]
+}
+
+fm_steps_away_file() {
+  printf '%s' "${FM_STEPS_AWAY_FILE:-$FM_STEPS_STATE/.opencode-steps-away}"
+}
+
+fm_steps_away_recorded() {
+  local file value
+  file=$(fm_steps_away_file)
+  [ -f "$file" ] || return 1
+  IFS= read -r value < "$file" || true
+  case "$value" in ''|*[!0-9]*|0) rm -f "$file"; return 1 ;; *) printf '%s\n' "$value" ;; esac
+}
+
+fm_steps_normal() {
+  local file="$FM_STEPS_CONFIG/opencode-steps" value
+  if [ -f "$file" ]; then
+    IFS= read -r value < "$file" || true
+    case "$value" in ''|*[!0-9]*|0) fm_steps_fail "config/opencode-steps holds '$value', not a positive integer" || return 1 ;;
+      *) printf '%s\n' "$value" ;;
+    esac
+  else
+    printf '%s\n' "$FM_STEPS_DEFAULT_NORMAL"
+  fi
+}
+
+fm_steps_current() {
+  jq -r '.agent.build.steps // empty' "$(fm_steps_config_path)" 2>/dev/null || true
+}
+
+fm_steps_config_path() {
+  printf '%s' "${FM_OPENCODE_CONFIG:-$HOME/.config/opencode/opencode.json}"
+}
+
+fm_steps_write() {  # <value>
+  local config tmp
+  config=$(fm_steps_config_path)
+  [ -f "$config" ] || { fm_steps_fail "no rendered opencode config at $config"; return 1; }
+  command -v jq >/dev/null 2>&1 || { fm_steps_fail "jq is required to swap the steps cap"; return 1; }
+  tmp=$(mktemp "$(dirname "$config")/.opencode-steps.XXXXXX") || return 1
+  if jq --argjson value "$1" '.agent = ((.agent // {}) | (.build = ((.build // {}) | .steps = $value)))' \
+    "$config" > "$tmp" 2>/dev/null; then
+    mv "$tmp" "$config" || { rm -f "$tmp"; return 1; }
+  else
+    rm -f "$tmp"
+    fm_steps_fail "opencode config at $config is not valid JSON; steps cap left unchanged"
+    return 1
+  fi
+}
+
+fm_steps_cmd_enter() {  # [args...]
+  local away="$FM_STEPS_DEFAULT_AWAY" current normal recorded
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --away)
+        [ "$#" -gt 1 ] || { fm_steps_fail "--away needs a positive integer"; return 2; }
+        away=$2
+        case "$away" in ''|*[!0-9]*|0) fm_steps_fail "--away holds '$away', not a positive integer"; return 2 ;; esac
+        shift 2 ;;
+      *) fm_steps_fail "unknown enter argument: $1"; return 2 ;;
+    esac
+  done
+  fm_steps_away_capable || { fm_steps_fail "no away-posture record stands; enter is called only while away"; return 1; }
+  # A refresh of a standing record keeps the recorded away value.
+  if recorded=$(fm_steps_away_recorded); then
+    fm_steps_log "away steps cap already recorded at $recorded; refresh leaves it untouched"
+    return 0
+  fi
+  current=$(fm_steps_current)
+  normal=$(fm_steps_normal)
+  printf '%s\n' "$normal" > "$(fm_steps_away_file)" || { fm_steps_fail "could not record the ordinary steps value"; return 1; }
+  if [ "$current" = "$away" ]; then
+    fm_steps_log "steps cap already at the away value $away; ordinary value $normal recorded for restore"
+    return 0
+  fi
+  fm_steps_write "$away" || { rm -f "$(fm_steps_away_file)"; return 1; }
+  fm_steps_log "steps cap raised to $away while away; ordinary value $normal recorded for restore"
+}
+
+fm_steps_cmd_restore() {
+  local normal recorded current
+  normal=$(fm_steps_normal)
+  if ! recorded=$(fm_steps_away_recorded); then
+    # No recorded swap: bring the file back to the ordinary value only while a
+    # genuine away record still stands (otherwise this is a bare status call).
+    if [ "$(fm_steps_current)" != "$normal" ] && fm_steps_away_capable; then
+      fm_steps_write "$normal" && fm_steps_log "steps cap restored to the ordinary value $normal"
+    fi
+    return 0
+  fi
+  rm -f "$(fm_steps_away_file)"
+  current=$(fm_steps_current)
+  [ "$current" = "$recorded" ] || fm_steps_log "live steps cap is ${current:-absent}, not the recorded away value $recorded; restoring anyway"
+  if [ "$current" = "$normal" ]; then
+    fm_steps_log "steps cap already at the ordinary value $normal"
+    return 0
+  fi
+  fm_steps_write "$normal" || return 1
+  fm_steps_log "steps cap restored to the ordinary value $normal"
+}
+
+fm_steps_cmd_status() {
+  local current normal recorded
+  current=$(fm_steps_current)
+  normal=$(fm_steps_normal)
+  if recorded=$(fm_steps_away_recorded); then
+    printf 'away: cap=%s restore=%s ordinary=%s\n' "${current:-absent}" "$recorded" "$normal"
+  else
+    printf 'ordinary: cap=%s ordinary=%s\n' "${current:-absent}" "$normal"
+  fi
+}
+
+fm_steps_usage() {
+  sed -n '/^# Usage:/,/^# Seams for tests:/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'
+}
+
+fm_steps_main() {
+  local cmd=${1:-}
+  [ -n "$cmd" ] || { fm_steps_usage >&2; return 2; }
+  shift
+  # The swap only exists for an opencode-primary firstmate home; every other
+  # primary is a silent no-op so tick can run unconditionally.
+  [ "${FM_STEPS_TEST_HARNESS:-$(bash "$FM_STEPS_FM_HOME/bin/fm-harness.sh" 2>/dev/null || printf unknown)}" = opencode ] || return 0
+  case "$cmd" in
+    enter) fm_steps_cmd_enter "$@" ;;
+    restore) fm_steps_cmd_restore ;;
+    tick)
+      if fm_steps_away_capable; then fm_steps_cmd_enter "$@"; else fm_steps_cmd_restore; fi ;;
+    status) fm_steps_cmd_status ;;
+    -h|--help|help) fm_steps_usage ;;
+    *) fm_steps_usage >&2; return 2 ;;
+  esac
+}
+
+fm_steps_main "$@"
